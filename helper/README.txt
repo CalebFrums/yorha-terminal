@@ -16,7 +16,9 @@ What it does
   - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip
     under every place screen and the hub box show processor, memory, graphics, disks,
     network, temperature and uptime. They are read from Windows performance counters (and
-    nvidia-smi on NVIDIA cards) only while the wallpaper shows them.
+    nvidia-smi on NVIDIA cards) only while the wallpaper shows them. Graphics temperature
+    works on AMD, Intel and NVIDIA cards whose driver reports it (the same reading Task
+    Manager shows); power in watts needs nvidia-smi, so it shows on NVIDIA cards only.
 
 Setup
   1. Keep these files in a folder you will not delete, such as Documents\YoRHaHelper.
@@ -42,6 +44,8 @@ Updating from an older copy
   window stays open, also with Windows Terminal as the default terminal (run
   Install-YoRHaHelper.cmd again to update the Startup shortcut). Pairings from version 3 to 5
   stay valid.
+  Version 7 shows graphics temperature on AMD and Intel cards too, not only NVIDIA, and
+  counts the shared memory that integrated graphics use. Pairings and shortcuts stay valid.
 
 Privacy
   - It listens on 127.0.0.1:47823, which only programs on this PC can reach.

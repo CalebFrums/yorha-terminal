@@ -15,6 +15,8 @@
     - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip under every
       place screen and the hub box show processor, memory, graphics, disk, network, temperature and uptime,
       read from Windows performance counters (and nvidia-smi on NVIDIA cards) only while they are on screen.
+      Version 7 reads graphics temperature the way Task Manager does, so it shows on AMD, Intel and NVIDIA
+      cards alike, and counts the shared memory that integrated graphics work in.
 
   Pairing: the helper obeys only a wallpaper you paired with it. In the wallpaper, SYSTEM > YORHA HELPER >
   PAIR shows a six-digit code and the helper opens a box asking for it; type the code there once. Websites
@@ -60,7 +62,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $App = 'YoRHa Helper'
-$Version = 6
+$Version = 7
 $Self = $MyInvocation.MyCommand.Path
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'YoRHa Helper.lnk'
 $KeyDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'YoRHa Helper'
@@ -1092,6 +1094,8 @@ function Receive-Clients {
 
 # Graphics adapters from DXGI: the real name and memory size of each card, the LUID the performance counters
 # use for it, and no software renderer (Microsoft Basic Render Driver also has GPU counters).
+# Temperature (version 7) comes from the graphics driver through Windows (D3DKMT adapter perf data, Task
+# Manager's own source), so it works for any maker whose driver reports it: AMD, Intel Arc and NVIDIA.
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -1132,11 +1136,67 @@ public static class YoRHaHelperGpu {
   [DllImport("dxgi.dll")]
   static extern int CreateDXGIFactory1([In] ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IFactory1 factory);
 
+  [StructLayout(LayoutKind.Sequential)]
+  struct OpenLuid { public uint LuidLow; public int LuidHigh; public uint Handle; }
+
+  [StructLayout(LayoutKind.Sequential)]
+  struct QueryInfo { public uint Handle; public int Type; public IntPtr Data; public uint Size; }
+
+  // D3DKMT_ADAPTER_PERFDATA (d3dkmthk.h); only Temperature is used.
+  [StructLayout(LayoutKind.Sequential)]
+  struct PerfData {
+    public uint PhysicalAdapterIndex;
+    public ulong MemoryFrequency;
+    public ulong MaxMemoryFrequency;
+    public ulong MaxMemoryFrequencyOC;
+    public ulong MemoryBandwidth;
+    public ulong PCIEBandwidth;
+    public uint FanRPM;
+    public uint Power;
+    public uint Temperature; // tenths of a degree Celsius
+    public byte PowerStateOverride;
+  }
+
+  [DllImport("gdi32.dll")] static extern int D3DKMTOpenAdapterFromLuid(ref OpenLuid o);
+  [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref QueryInfo q);
+  [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint handle);
+
   public class Adapter {
     public string Name;
     public string Luid;
+    public uint LuidLow;
+    public int LuidHigh;
     public uint Vendor;
     public ulong Vram;
+    public ulong Shared;
+  }
+
+  // The card's temperature in degrees Celsius, or NaN when its driver reports none (most integrated
+  // graphics, older drivers, Windows before 10 2004).
+  public static double Temperature(Adapter a) {
+    OpenLuid o = new OpenLuid();
+    o.LuidLow = a.LuidLow;
+    o.LuidHigh = a.LuidHigh;
+    if (D3DKMTOpenAdapterFromLuid(ref o) != 0) return double.NaN;
+    int size = Marshal.SizeOf(typeof(PerfData));
+    IntPtr buf = Marshal.AllocHGlobal(size);
+    try {
+      Marshal.StructureToPtr(new PerfData(), buf, false);
+      QueryInfo q = new QueryInfo();
+      q.Handle = o.Handle;
+      q.Type = 62; // KMTQAITYPE_ADAPTERPERFDATA
+      q.Data = buf;
+      q.Size = (uint)size;
+      if (D3DKMTQueryAdapterInfo(ref q) != 0) return double.NaN;
+      PerfData p = (PerfData)Marshal.PtrToStructure(buf, typeof(PerfData));
+      // 0 means "no sensor"; anything past 150 C is not a real reading.
+      if (p.Temperature == 0 || p.Temperature > 1500) return double.NaN;
+      return p.Temperature / 10.0;
+    } finally {
+      Marshal.FreeHGlobal(buf);
+      uint h = o.Handle;
+      D3DKMTCloseAdapter(ref h);
+    }
   }
 
   public static List<Adapter> List() {
@@ -1154,8 +1214,11 @@ public static class YoRHaHelperGpu {
             Adapter x = new Adapter();
             x.Name = (d.Description ?? "").Trim();
             x.Luid = string.Format("luid_0x{0:X8}_0x{1:X8}", unchecked((uint)d.LuidHigh), d.LuidLow);
+            x.LuidLow = d.LuidLow;
+            x.LuidHigh = d.LuidHigh;
             x.Vendor = d.VendorId;
             x.Vram = d.DedicatedVideoMemory.ToUInt64();
+            x.Shared = d.SharedSystemMemory.ToUInt64();
             list.Add(x);
           }
         } finally { Marshal.ReleaseComObject(a); }
@@ -1287,11 +1350,14 @@ $StatsScript = {
         $l = $e.Key.Split('|')[0]
         if (-not $load.ContainsKey($l) -or $e.Value -gt $load[$l]) { $load[$l] = $e.Value }
       }
-      $vram = @{}
-      $gm = Snap $catGmem @('Dedicated Usage')
-      if ($gm['Dedicated Usage']) {
-        foreach ($e in $gm['Dedicated Usage'].GetEnumerator()) {
-          if ($e.Key -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)') { $vram[$Matches[1]] = [double]$vram[$Matches[1]] + [double]$e.Value.RawValue }
+      $vram = @{}; $svram = @{}
+      $gm = Snap $catGmem @('Dedicated Usage', 'Shared Usage')
+      foreach ($c in @(@('Dedicated Usage', $vram), @('Shared Usage', $svram))) {
+        $h = $c[1]
+        if ($gm[$c[0]]) {
+          foreach ($e in $gm[$c[0]].GetEnumerator()) {
+            if ($e.Key -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)') { $h[$Matches[1]] = [double]$h[$Matches[1]] + [double]$e.Value.RawValue }
+          }
         }
       }
       # nvidia-smi starts a program each time (60-300 ms), so temperature and power are read every 6 s.
@@ -1313,9 +1379,17 @@ $StatsScript = {
           if ($null -eq $row) { for ($i = 0; $i -lt $nv.Count; $i++) { if (-not $taken[$i]) { $row = $i; break } } }
           if ($null -ne $row) { $taken[$row] = $true; $t = $nv[$row].temp; $p = $nv[$row].power }
         }
+        # The driver's own temperature (any maker, fresh every reading); nvidia-smi's stays as the fallback.
+        try { $k = [YoRHaHelperGpu]::Temperature($a); if (-not [double]::IsNaN($k)) { $t = $k } } catch {}
         $gl = if ($load.ContainsKey($a.Luid)) { Pct $load[$a.Luid] } else { $null }
         $gv = if ($vram.ContainsKey($a.Luid)) { $vram[$a.Luid] } else { $null }
         $vt = if ($a.Vram -gt 0) { [double]$a.Vram } else { $null }
+        # Integrated graphics (Intel, AMD APUs) have little or no memory of their own (Intel reports 128 MB)
+        # and work in shared system memory, so count both, like Task Manager's "GPU memory".
+        if ($a.Vram -lt 1GB -and $a.Shared -gt 0) {
+          if ($vram.ContainsKey($a.Luid) -or $svram.ContainsKey($a.Luid)) { $gv = [double]$vram[$a.Luid] + [double]$svram[$a.Luid] }
+          $vt = [double]$a.Vram + [double]$a.Shared
+        }
         $gpus += '{"name":' + (Str $a.Name) + ',"load":' + (Num $gl 0) + ',"temp":' + (Num $t 0) + ',"vram":' + (Num $gv 0) +
           ',"vramTotal":' + (Num $vt 0) + ',"power":' + (Num $p 1) + '}'
       }
