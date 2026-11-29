@@ -5,8 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YoRHa Terminal</title>
 <link rel="stylesheet" href="style.css">
+<script>
+/* Boot screen: decided before the first paint, so the hub never flashes up first. main.js plays it
+   and has the final say once Wallpaper Engine's settings arrive. If main.js never takes over (a
+   start-up failure), the cover lifts by itself so the wallpaper is never left black. */
+(function () {
+  var h = document.documentElement;
+  try {
+    var get = function (k) { var v = window.localStorage.getItem('yorha.' + k); return v === null ? null : JSON.parse(v); };
+    var mode = get('bootmode') || 'always';
+    var d = new Date();
+    var day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    if (/(^#|&)bootscreen=(off|false|0)(&|$)/.test(location.hash)) mode = 'off';
+    if (mode === 'off' || (mode === 'daily' && get('bootday') === day)) return;
+  } catch (e) { /* storage blocked: boot as usual */ }
+  h.className += ' booting';
+  setTimeout(function () { if (!window.YoRHaBootOwned) h.className = h.className.replace(/\s*\bbooting\b/g, ''); }, 8000);
+})();
+</script>
 </head>
 <body>
+  <!-- Boot screen cover: main.js builds what goes inside. First in the page so nothing paints before it. -->
+  <div id="boot" aria-hidden="true"></div>
+
   <!-- Alpha-preserving duotone filters for transparent character renders -->
   <svg id="filters" width="0" height="0" aria-hidden="true">
     <filter id="duo-light" color-interpolation-filters="sRGB">
@@ -75,6 +96,7 @@
             <li data-panel="unit">UNIT</li>
             <li data-panel="hacking">HACKING</li>
             <li data-panel="garden">GARDEN</li>
+            <li data-panel="apps">APPS</li>
             <li data-panel="system">SYSTEM</li>
             <li id="cursor" aria-hidden="true"></li>
           </ul>
@@ -235,6 +257,11 @@
                 <p class="gd-desc">A quiet field behind the ruins. Click the ground to plant Lunar Tears and stir the wind with the cursor.</p>
               </div>
             </div>
+          </div>
+
+          <div class="view" id="view-apps">
+            <div class="ap-tiles" id="ap-hub"></div>
+            <div class="note" id="ap-hub-note">--</div>
           </div>
 
           <div class="view" id="view-system">
@@ -492,6 +519,23 @@
 
           <div class="pview game" id="pv-garden-field"><canvas id="g-garden"></canvas></div>
 
+          <div class="pview" id="pv-apps-list">
+            <div class="orders-head ord-top ap-top"><span class="btn" id="ap-add">ADD SHORTCUT</span><span id="ap-count">--</span><span class="cal-gap"></span><span class="btn ghost" id="ap-check">CHECK AGAIN</span></div>
+            <div class="ap-msg" id="ap-msg"></div>
+            <ul class="orders ap-list" id="ap-list"></ul>
+            <div class="note">CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE OR REMOVE IT // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE THE PROGRAM</div>
+          </div>
+
+          <div class="pview" id="pv-apps-how">
+            <div class="about">
+              <div class="about-title">APPS // HOW IT WORKS</div>
+              <p>A wallpaper cannot start programs on its own. APPS asks YoRHa Helper, version 4 or newer, to open them for you. Setup steps are in SYSTEM &gt; YORHA HELPER.</p>
+              <p>You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too) or any file. The helper keeps the list on this PC.</p>
+              <p>The wallpaper only asks the helper to open an entry from that list. It never sends a file name or a command, so no web page can make the helper start something you did not choose.</p>
+              <p>EDIT renames, moves or removes a shortcut. Uninstall-YoRHaHelper.cmd deletes the whole list.</p>
+            </div>
+          </div>
+
           <div class="pview" id="pv-system-diag">
             <div class="sys-grid">
               <div class="kv"><span class="k">UNIT</span><span class="v" id="ps-unit">--</span></div>
@@ -514,14 +558,14 @@
 
           <div class="pview" id="pv-system-helper">
             <div class="orders-head hp-top"><span>YORHA HELPER // SETUP</span><span class="hp-state" id="hp-state">--</span><span class="cal-gap"></span><span class="btn ghost" id="hp-check">CHECK AGAIN</span><span class="btn" id="hp-switch">SWITCH ON</span></div>
-            <p class="hp-intro">Optional. It adds working music buttons in INTEL and TYPE ON PC KEYBOARD in the calendar and schedule editors. Everything else works without it.</p>
+            <p class="hp-intro">Optional. It adds working music buttons in INTEL, TYPE ON PC KEYBOARD in the calendar and schedule editors, and program shortcuts in APPS. Everything else works without it.</p>
             <ol class="hp-steps">
               <li><span class="hp-n">01</span><span class="hp-t">On this PC, open github.com/CalebFrums/yorha-terminal in your web browser.</span></li>
               <li><span class="hp-n">02</span><span class="hp-t">Click Download YoRHaHelper.zip near the top of the page, then unzip it into a folder you will keep, such as Documents.</span></li>
               <li><span class="hp-n">03</span><span class="hp-t">In that folder, double-click Install-YoRHaHelper.cmd. If Windows asks, choose Run (or More info, then Run anyway). It starts now and with Windows.</span></li>
               <li><span class="hp-n">04</span><span class="hp-t">Come back here and press SWITCH ON. A disclaimer explains what it does first.</span></li>
               <li><span class="hp-n">05</span><span class="hp-t">Press PAIR, click the box that YoRHa Helper opens, then type the six-digit code shown here.</span></li>
-              <li><span class="hp-n">06</span><span class="hp-t">The status above changes to ONLINE, and the music buttons in INTEL work.</span></li>
+              <li><span class="hp-n">06</span><span class="hp-t">The status above changes to ONLINE. The music buttons in INTEL work, and APPS can open your shortcuts.</span></li>
             </ol>
             <div class="hp-pair" id="hp-pair"><span class="hp-pl">PAIRING CODE</span><span class="hp-code" id="hp-code">--- ---</span><span class="hp-pmsg" id="hp-pmsg"></span><span class="btn" id="hp-pairbtn">PAIR</span></div>
             <div class="note hp-note">TO REMOVE IT: DOUBLE-CLICK UNINSTALL-YORHAHELPER.CMD, THEN DELETE THE FOLDER // IT ONLY TALKS TO THIS PC, KEEPS NO LOG AND NEVER GOES ONLINE</div>
@@ -542,8 +586,8 @@
             <div class="band"><span class="sq"></span>YORHA HELPER // DISCLAIMER</div>
             <div class="dlg-body">
               <p>YoRHa Helper is a small, optional program from this wallpaper's GitHub page (github.com/CalebFrums/yorha-terminal, folder helper). You download and start it yourself; the wallpaper cannot install anything.</p>
-              <p>With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for two things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, and opening a text box when you choose TYPE ON PC KEYBOARD.</p>
-              <p>Privacy: nothing is sent to the internet or to the author. The helper keeps no log, and the only file it writes holds its pairing key. It reads only what you type into its own text box, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.</p>
+              <p>With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for three things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, opening a text box when you choose TYPE ON PC KEYBOARD, and opening the program shortcuts you chose in APPS.</p>
+              <p>Privacy: nothing is sent to the internet or to the author. The helper keeps no log; the only files it writes hold its pairing key and your list of shortcuts. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.</p>
               <p>With the switch off, the wallpaper never contacts the helper. You can switch it off again here at any time.</p>
               <p>Setup steps are in SYSTEM &gt; YORHA HELPER.</p>
             </div>

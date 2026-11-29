@@ -10,6 +10,22 @@
   const TN = (n, k, v) => I18N.n(n, k, v); // translate with a plural form: TN(3, '{n} DAY|{n} DAYS')
   const K = (k) => k; // marks text for the translation catalog; it is translated where it is shown
 
+  // Boot screen checks: [label, result]. The default text of the 'bootlines' property is made from these;
+  // while it is unchanged the lines are shown translated. Results in braces are live values (bootVars).
+  const BOOT_LINES = [
+    [K('INITIALIZING SYSTEM'), K('OK')],
+    [K('MEMORY CHECK'), K('OK')],
+    [K('BLACK BOX SIGNAL'), K('STABLE')],
+    [K('VITAL SIGNS'), K('NOMINAL')],
+    [K('LOADING MAP DATA'), K('OK')],
+    [K('CHARACTER RECORDS'), '{records}'],
+    [K('AUDIO SENSOR'), '{audio}'],
+    [K('POD LINK'), K('ESTABLISHED')],
+    [K('BUNKER UPLINK'), K('CONNECTED')],
+    [K('EMOTIONAL PARAMETERS'), K('SUPPRESSED')],
+    [K('COMBAT SYSTEMS'), K('STANDBY')]
+  ];
+
   const cfg = {
     language: 'auto',
     theme: 'light',
@@ -61,7 +77,10 @@
     calEntries: '',
     schedEntries: '',
     helper: false, // YoRHa Helper: off until the user reads the disclaimer and switches it on
-    oskb: 'auto'
+    oskb: 'auto',
+    bootMode: 'always', // always | daily | off
+    bootLength: 6, // seconds, the slide-away included
+    bootLines: BOOT_LINES.map((l) => l[0] + ': ' + l[1]).join('|')
   };
   // Shipped defaults. Default text (footer, lines, orders) is shown translated until the user edits it.
   const DEFAULTS = Object.assign({}, cfg);
@@ -121,10 +140,13 @@
     calendarentries: 'calEntries',
     scheduleentries: 'schedEntries',
     yorhahelper: 'helper',
-    onscreenkeyboard: 'oskb'
+    onscreenkeyboard: 'oskb',
+    bootscreen: 'bootMode',
+    bootlength: 'bootLength',
+    bootlines: 'bootLines'
   };
 
-  const PANELS = ['map', 'quests', 'intel', 'archive', 'unit', 'hacking', 'garden', 'system'];
+  const PANELS = ['map', 'quests', 'intel', 'archive', 'unit', 'hacking', 'garden', 'apps', 'system'];
   const PANEL_SUB = {
     map: K('ORBITAL OVERVIEW'),
     quests: K('OPERATION PROGRESS'),
@@ -133,6 +155,7 @@
     unit: K('MAINTENANCE BAY'),
     hacking: K('INTRUSION DRILLS'),
     garden: K('LUNAR TEAR FIELD'),
+    apps: K('PROGRAM SHORTCUTS'),
     system: K('UNIT DIAGNOSTICS')
   };
   const DAYS = [K('SUNDAY'), K('MONDAY'), K('TUESDAY'), K('WEDNESDAY'), K('THURSDAY'), K('FRIDAY'), K('SATURDAY')];
@@ -457,6 +480,7 @@
     syncWellness();
     planner.apply();
     syncHelper();
+    syncBoot();
     b.classList.toggle('layout-right', cfg.layout === 'right');
     b.classList.toggle('no-seconds', !cfg.showSeconds);
     b.classList.toggle('no-menu', !cfg.showMenu);
@@ -597,7 +621,7 @@
   function cycleTick(now) {
     if (cfg.autoCycle <= 0 || !cfg.showMenu || now < state.manualUntil) return;
     if (now - state.lastCycle < cfg.autoCycle * 1000) return;
-    const order = PANELS.filter((p) => p !== 'archive' || hasArchiveImage());
+    const order = PANELS.filter((p) => (p !== 'archive' || hasArchiveImage()) && (p !== 'apps' || appsCycle()));
     const i = order.indexOf(state.panel);
     setPanel(order[(i + 1) % order.length], false);
   }
@@ -611,6 +635,7 @@
     else if (state.panel === 'unit') updateUnitPreview();
     else if (state.panel === 'hacking') updateHackingPreview();
     else if (state.panel === 'garden') updateGardenPreview();
+    else if (state.panel === 'apps') updateAppsHub(now);
     else if (state.panel === 'system') updateSystem(now);
   }
 
@@ -806,10 +831,13 @@
   // Pairing: the wallpaper's own requests carry Origin "null", which any website can send from a sandboxed
   // frame, so the helper (version 3) obeys only a page holding a key it handed out. SYSTEM > YORHA HELPER >
   // PAIR shows a code here and the helper asks for it in its own box; a website never sees the code.
+  // Version 5 opens its windows on threads of their own (ping says "threads"): it keeps answering while one is
+  // open, so the holds on link.asking below apply only to older copies, which answer nothing else meanwhile.
 
   const LINK = 'http://127.0.0.1:47823/yorha/';
   const link = { online: false, paired: false, old: false, next: 0, busy: null, asking: false, note: '', noteUntil: 0,
-    pairing: false, code: '', pairMsg: '' };
+    pairing: false, code: '', pairMsg: '', threads: false };
+  const linkHeld = () => link.asking && !link.threads; // an older helper's window is open: it answers nothing else
   const KEY_RE = /^[0-9a-f]{32}$/;
   link.key = (() => {
     const k = store.get('helper.key', '');
@@ -822,6 +850,9 @@
   function linkPing() {
     if (!cfg.helper) return Promise.resolve(false);
     if (link.busy) return link.busy;
+    // A window of an older helper is open (pairing, typing, choosing a shortcut): it answers nothing else until
+    // it closes, so a ping now would only time out and report it missing.
+    if (linkHeld()) return Promise.resolve(link.online);
     if (typeof fetch !== 'function') return Promise.resolve(false);
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const to = setTimeout(() => { if (ctl) ctl.abort(); }, 1500);
@@ -836,6 +867,8 @@
         link.online = ok;
         link.old = ok && !j.pair; // version 2 and older: no pairing, so the wallpaper no longer uses it
         link.paired = ok && j.paired === true;
+        link.apps = ok && j.apps === true; // version 4 and newer: program shortcuts (APPS)
+        link.threads = ok && j.threads === true; // version 5 and newer: answers while its windows are open
         // The helper forgot this key (Uninstall or -Forget): drop it, so PAIR shows again.
         if (ok && j.pair && !j.paired && link.key) setKey('');
         refreshLinkUi();
@@ -883,6 +916,9 @@
           link.paired = true;
           link.pairMsg = '';
           say('Report', T('YoRHa Helper paired. Music buttons and PC keyboard typing are ready.'));
+        } else if (res.status === 429 && j.error === 'busy') {
+          // Version 5: a pairing box is already open (perhaps one a website opened), or one just closed.
+          link.pairMsg = HOLD_MSG;
         } else if (res.status === 429) {
           link.pairMsg = K('TOO MANY TRIES // WAIT 10 MINUTES, THEN PRESS PAIR');
         } else if (j.cancel) {
@@ -907,9 +943,10 @@
   // Looks for the helper once at start, then only while the controls are on screen
   // (every 20 s, or every minute while it is missing).
   function linkTick(now) {
-    if (!cfg.helper || link.asking || now < link.next) return;
+    if (!cfg.helper || linkHeld() || now < link.next) return;
     const setup = nav.place === 'system' && nav.sel === 'helper';
-    const shown = nav.place ? (nav.place === 'intel' && nav.sel === 'now') || setup : state.panel === 'intel';
+    const shown = nav.place ? (nav.place === 'intel' && nav.sel === 'now') || setup || nav.place === 'apps'
+      : state.panel === 'intel' || state.panel === 'apps';
     if (!shown && link.next) return;
     // On the setup page it notices a freshly started helper within seconds.
     link.next = now + (linkReady() ? 20000 : setup ? 4000 : 60000);
@@ -963,13 +1000,19 @@
 
   // Asks the helper for its text box: resolves to { text } when typed, { cancel: true } when closed,
   // { offline: true } when the helper is not running and { unpaired: true } when it is not paired (or too old).
-  function linkAsk(prompt, text, max) {
+  // kind (cal, sched, order, app) and the language pick the box's heading and buttons from the helper's own
+  // words: any page that obtains the key (other wallpapers can read this one's storage) cannot put its own
+  // text into a window that looks like the helper's.
+  function linkAsk(kind, text, max) {
     if (!cfg.helper) return Promise.resolve({ off: true });
     return (linkReady() ? Promise.resolve(true) : linkPing()).then((ok) => {
       if (!ok) return { offline: true };
       if (!linkReady()) return { unpaired: true };
       link.asking = true;
-      const q = '?' + keyQ() + '&p=' + encodeURIComponent(prompt) + '&t=' + encodeURIComponent(text || '') + '&n=' + max +
+      // p, ok and cancel are for YoRHa Helper 3, which shows the page's words; version 4 ignores them.
+      const ek = { cal: K('CALENDAR'), sched: K('WEEKLY SCHEDULE'), order: K('DAILY ORDERS'), app: K('APPS') }[kind] || K('TITLE');
+      const q = '?' + keyQ() + '&kind=' + encodeURIComponent(kind) + '&lang=' + encodeURIComponent(I18N.code) +
+        '&p=' + encodeURIComponent(T(ek) + ' // ' + T('TITLE')) + '&t=' + encodeURIComponent(text || '') + '&n=' + max +
         '&ok=' + encodeURIComponent(T('DONE')) + '&cancel=' + encodeURIComponent(T('CANCEL'));
       return fetch(LINK + 'input' + q, { method: 'POST', cache: 'no-store' })
         .then((r) => {
@@ -1002,6 +1045,7 @@
     if (nav.place === 'intel') updateIntel('pm-');
     else if (state.panel === 'intel') updateIntel();
     if (nav.place === 'system' && nav.sel === 'helper') renderHelperPage();
+    appsLinkChanged();
   }
 
   for (const b of document.querySelectorAll('.mbtn')) b.addEventListener('click', () => linkSend(b.dataset.cmd));
@@ -1066,6 +1110,348 @@
   $('hp-check').addEventListener('click', () => {
     link.next = 0;
     linkPing();
+  });
+
+  // ---------- APPS: program shortcuts through YoRHa Helper ----------
+  // A wallpaper cannot start programs. YoRHa Helper 4 keeps a list of shortcuts that the user picked in its own
+  // Windows file window (ADD SHORTCUT only asks it to open that window). Here the list is shown, and an entry is
+  // opened, renamed, moved or removed by its id. No file name or command ever leaves the wallpaper, so no page
+  // can choose what the helper starts. Switching the helper off forgets the list here at once.
+
+  const APP_ID_RE = /^[0-9a-f]{8}$/;
+  const ICON_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+  const APP_HUB_MAX = 12; // tiles in the hub panel; the APPS place lists them all
+  const apps = { list: null, max: 24, at: 0, loading: false, busy: false, msg: '', msgUntil: 0, sigHub: '', sigPlace: '' };
+  const appsReady = () => !!(cfg.helper && linkReady() && link.apps);
+  const appsCycle = () => appsReady() && !!apps.list && apps.list.length > 0; // the hub's auto-cycle shows APPS only then
+  // The file window of ADD SHORTCUT is open (apps.busy). Helper 5 still lists, opens and edits shortcuts meanwhile.
+  const appsBusy = () => apps.busy && !link.threads;
+
+  // Why APPS cannot be used yet ('' when it can).
+  function appsProblem() {
+    if (!cfg.helper) return K('YORHA HELPER IS OFF // SETUP AND SWITCH IN SYSTEM > YORHA HELPER');
+    const why = linkProblem(link.online);
+    if (why) return why;
+    if (!link.apps) return K('APPS NEEDS YORHA HELPER 4 // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)');
+    return '';
+  }
+
+  function appsMsg(text, ms) {
+    apps.msg = text;
+    apps.msgUntil = Date.now() + ms;
+    renderApps(true);
+  }
+  const appsNote = () => (Date.now() < apps.msgUntil ? apps.msg : '');
+
+  // Only what the helper is expected to send: an id, a name, a file kind, a missing flag and a small PNG icon.
+  function cleanApps(j) {
+    if (!j || !Array.isArray(j.apps)) return null;
+    const out = [];
+    for (const a of j.apps.slice(0, 48)) {
+      if (!a || typeof a.id !== 'string' || !APP_ID_RE.test(a.id) || typeof a.name !== 'string') continue;
+      const name = a.name.replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!name || out.some((b) => b.id === a.id)) continue;
+      out.push({
+        id: a.id,
+        name: name,
+        kind: typeof a.kind === 'string' && /^[a-z0-9]{1,8}$/.test(a.kind) ? a.kind : '',
+        icon: typeof a.icon === 'string' && a.icon.length <= 40000 && ICON_RE.test(a.icon) ? a.icon : '',
+        missing: a.missing === true
+      });
+    }
+    return out;
+  }
+
+  // POST apps<path>?k=...; resolves to the helper's answer plus { status }, { refused } or { offline }.
+  function appsPost(path, extra, ms) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const to = setTimeout(() => { if (ctl) ctl.abort(); }, ms || 15000);
+    return fetch(LINK + 'apps' + path + '?' + keyQ() + (extra || ''), { method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .finally(() => clearTimeout(to))
+      .then((r) => {
+        if (r.status === 401) {
+          linkRefused();
+          return { refused: true };
+        }
+        return r.json().catch(() => ({})).then((j) => Object.assign({}, j && typeof j === 'object' ? j : {}, { status: r.status }));
+      })
+      .catch(() => {
+        link.online = false;
+        refreshLinkUi();
+        return { offline: true };
+      });
+  }
+
+  function appsLoad() {
+    if (!appsReady() || apps.loading || appsBusy()) return;
+    apps.loading = true;
+    apps.tried = Date.now();
+    appsPost('', '').then((res) => {
+      apps.loading = false;
+      const list = cleanApps(res);
+      if (list) {
+        apps.list = list;
+        apps.at = Date.now();
+        if (typeof res.max === 'number' && res.max > 0) apps.max = Math.min(64, res.max);
+      }
+      renderApps(true);
+    });
+  }
+
+  // Load the list when APPS is on screen and the helper is ready, and again after a minute.
+  function appsWanted(now) {
+    if (!appsReady() || apps.loading || appsBusy() || now - (apps.tried || 0) < 10000) return;
+    if (!apps.list || now - apps.at > 60000) appsLoad();
+  }
+
+  // Called by refreshLinkUi whenever the helper's state changes.
+  function appsLinkChanged() {
+    if (!cfg.helper) apps.list = null;
+    const shown = nav.place === 'apps' || (!nav.place && state.panel === 'apps');
+    if (shown) appsWanted(Date.now());
+    renderApps(false);
+  }
+
+  // While a window of an older helper is open (pairing, typing, choosing) it answers nothing else: a request
+  // sent now would wait behind it and act minutes later. Version 5 answers at once.
+  const HOLD_MSG = K('WAIT A MOMENT, THEN TRY AGAIN'); // (also the pairing note: defined here to keep the i18n order)
+  function appsHeld() {
+    if (!linkHeld()) return false;
+    appsMsg(T(HOLD_MSG), 4000);
+    return true;
+  }
+
+  function appsAdd() {
+    if (apps.busy || appsHeld()) return;
+    const why = appsProblem();
+    if (why) {
+      appsMsg(T(why), 12000);
+      if (cfg.helper) {
+        link.next = 0;
+        linkPing();
+      }
+      return;
+    }
+    if (apps.list && apps.list.length >= apps.max) {
+      appsMsg(T('THE LIST IS FULL // REMOVE A SHORTCUT FIRST'), 8000);
+      return;
+    }
+    apps.busy = true;
+    link.asking = true; // the helper's window is open (helper 4 answers nothing else meanwhile)
+    appsMsg(T('CHOOSE A PROGRAM IN THE YORHA HELPER WINDOW'), 600000);
+    // The helper closes a forgotten file window after three minutes; give up a little after that.
+    appsPost('/add', '&lang=' + encodeURIComponent(I18N.code), 200000).then((res) => {
+      apps.busy = false;
+      link.asking = false;
+      link.next = 0;
+      if (res.ok) {
+        appsMsg(res.same ? T('ALREADY ON THE LIST') : T('SHORTCUT ADDED'), 5000);
+        if (!res.same) say('Confirmation', T('Shortcut added to APPS.'));
+        appsLoad();
+      } else if (res.cancel) {
+        appsMsg(T('NOTHING CHOSEN'), 4000);
+      } else if (res.error === 'full') {
+        appsMsg(T('THE LIST IS FULL // REMOVE A SHORTCUT FIRST'), 8000);
+      } else if (res.error === 'wait') {
+        appsMsg(T('WAIT A MOMENT, THEN TRY AGAIN'), 4000);
+      } else if (res.refused) {
+        appsMsg(T(appsProblem() || K('YORHA HELPER NOT PAIRED // PAIR IT IN SYSTEM > YORHA HELPER')), 12000);
+      } else {
+        appsMsg(T('YORHA HELPER LOST // IS YORHA HELPER STILL RUNNING?'), 8000);
+      }
+    });
+  }
+
+  let appsOpenedAt = 0;
+  function appsOpen(id) {
+    const a = (apps.list || []).find((x) => x.id === id);
+    if (!a || appsBusy() || appsHeld()) return;
+    const why = appsProblem();
+    if (why) {
+      appsMsg(T(why), 12000);
+      return;
+    }
+    if (a.missing) {
+      appsMsg(T('FILE NOT FOUND // EDIT TO REMOVE IT'), 6000);
+      return;
+    }
+    // A double-click opens one copy, not two.
+    const now = Date.now();
+    if (now - appsOpenedAt < 1200) return;
+    appsOpenedAt = now;
+    appsMsg(T('OPENING // {name}', { name: a.name }), 3000);
+    appsPost('/open', '&id=' + a.id).then((res) => {
+      if (res.ok) {
+        if (Math.random() < 0.5) say('Report', T('Program request sent: {name}.', { name: a.name }));
+      } else if (res.error === 'missing') {
+        a.missing = true;
+        appsMsg(T('FILE NOT FOUND // EDIT TO REMOVE IT'), 6000);
+      } else if (res.error === 'wait') {
+        appsMsg(T('TOO MANY AT ONCE // WAIT A MOMENT'), 4000);
+      } else if (res.error === 'start') {
+        appsMsg(T('WINDOWS COULD NOT OPEN IT'), 6000);
+      } else if (res.error === 'id') {
+        appsLoad(); // the list changed in the meantime
+      } else if (res.refused) {
+        appsMsg(T(appsProblem() || K('YORHA HELPER NOT PAIRED // PAIR IT IN SYSTEM > YORHA HELPER')), 12000);
+      } else if (res.offline) {
+        appsMsg(T('YORHA HELPER LOST // IS YORHA HELPER STILL RUNNING?'), 8000);
+      }
+    });
+  }
+
+  function appsEdit(id) {
+    const list = apps.list || [];
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0 || appsBusy() || appsHeld()) return;
+    const a = list[i];
+    planner.editApp({
+      title: a.name,
+      pos: i,
+      count: list.length,
+      save(title, pos) {
+        const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        let p = Promise.resolve({ ok: true });
+        if (name && name !== a.name) p = p.then(() => appsPost('/rename', '&id=' + a.id + '&name=' + encodeURIComponent(name)));
+        if (pos !== i) p = p.then((r) => (r.ok ? appsPost('/move', '&id=' + a.id + '&to=' + Math.max(0, Math.floor(pos))) : r));
+        p.then((r) => {
+          if (!r.ok) appsMsg(T(appsProblem() || K('NOT SAVED // TRY AGAIN')), 8000);
+          appsLoad();
+        });
+        return '';
+      },
+      remove() {
+        appsPost('/remove', '&id=' + a.id).then((r) => {
+          if (r.ok) appsMsg(T('REMOVED FROM THE LIST // THE PROGRAM ITSELF IS UNTOUCHED'), 5000);
+          else appsMsg(T(appsProblem() || K('NOT SAVED // TRY AGAIN')), 8000);
+          appsLoad();
+        });
+      }
+    });
+  }
+
+  function appIcon(a) {
+    const box = document.createElement('span');
+    box.className = 'ap-ico';
+    if (a.icon) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.src = 'data:image/png;base64,' + a.icon;
+      box.appendChild(img);
+    } else {
+      box.classList.add('none');
+    }
+    return box;
+  }
+
+  // What the views show, as a string that changes only when something visible does (they refresh 4 times a second).
+  function appsSig() {
+    const l = apps.list ? apps.list.map((a) => a.id + a.name + (a.missing ? '!' : '')).join('|') : '-';
+    return [I18N.code, appsProblem(), l, appsNote(), apps.busy, apps.loading && !apps.list].join('#');
+  }
+
+  function renderApps(force) {
+    if (force) apps.sigHub = apps.sigPlace = '';
+    if (!nav.place && state.panel === 'apps') updateAppsHub(Date.now());
+    if (nav.place === 'apps') renderAppsPlace();
+  }
+
+  function updateAppsHub(now) {
+    appsWanted(now);
+    const sig = appsSig();
+    if (sig === apps.sigHub) return;
+    apps.sigHub = sig;
+    const box = $('ap-hub');
+    box.textContent = '';
+    const why = appsProblem();
+    let note = appsNote();
+    if (!why && apps.list) {
+      for (const a of apps.list.slice(0, APP_HUB_MAX)) {
+        const tile = document.createElement('div');
+        tile.className = 'ap-tile' + (a.missing ? ' missing' : '');
+        const name = document.createElement('span');
+        name.className = 'ap-name';
+        name.textContent = a.name;
+        tile.append(appIcon(a), name);
+        tile.addEventListener('click', () => appsOpen(a.id));
+        box.appendChild(tile);
+      }
+      if (!note) {
+        note = !apps.list.length ? T('NO SHORTCUTS YET // ENTER APPS TO ADD THEM')
+          : apps.list.length > APP_HUB_MAX ? T('{n} MORE IN APPS', { n: apps.list.length - APP_HUB_MAX })
+          : T('CLICK A SHORTCUT TO OPEN IT');
+      }
+    } else if (!note) {
+      note = why ? T(why) : T('LOADING');
+    }
+    // A narrow panel (4:3, portrait) holds fewer tiles than APP_HUB_MAX: drop the ones below its edge.
+    const edge = box.getBoundingClientRect().bottom + 1;
+    let cut = apps.list && !why ? apps.list.length - box.children.length : 0;
+    for (const t of Array.from(box.children)) {
+      if (t.getBoundingClientRect().bottom > edge) {
+        t.remove();
+        cut++;
+      }
+    }
+    if (cut > 0 && !appsNote()) note = T('{n} MORE IN APPS', { n: cut });
+    box.classList.toggle('empty', !box.children.length);
+    setText($('ap-hub-note'), note);
+  }
+
+  function renderAppsPlace() {
+    if (nav.sel !== 'list') return;
+    const sig = appsSig();
+    if (sig === apps.sigPlace) return;
+    apps.sigPlace = sig;
+    const why = appsProblem();
+    const list = apps.list || [];
+    setText($('ap-count'), why || !apps.list ? '--' : T('{n} / {max} SHORTCUTS', { n: list.length, max: apps.max }));
+    $('ap-add').classList.toggle('off', !!why || apps.busy);
+    const msg = appsNote() || (why ? T(why) : !apps.list ? T('LOADING') : '');
+    setText($('ap-msg'), msg);
+    $('ap-msg').classList.toggle('show', !!msg);
+    const ul = $('ap-list');
+    ul.textContent = '';
+    if (why || !apps.list) return;
+    if (!list.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = T('NO SHORTCUTS YET // PRESS ADD SHORTCUT');
+      li.addEventListener('click', appsAdd);
+      ul.appendChild(li);
+      return;
+    }
+    for (const a of list) {
+      const li = document.createElement('li');
+      if (a.missing) li.className = 'missing';
+      const name = document.createElement('span');
+      name.className = 'ap-name';
+      name.textContent = a.name;
+      const kind = document.createElement('span');
+      kind.className = 'ap-kind';
+      kind.textContent = a.missing ? T('FILE NOT FOUND') : a.kind.toUpperCase();
+      const edit = document.createElement('span');
+      edit.className = 'ord-edit';
+      edit.textContent = T('EDIT');
+      edit.addEventListener('click', (e) => {
+        e.stopPropagation(); // editing is not opening
+        appsEdit(a.id);
+      });
+      li.append(appIcon(a), name, kind, edit);
+      li.addEventListener('click', () => appsOpen(a.id));
+      ul.appendChild(li);
+    }
+  }
+
+  $('ap-add').addEventListener('click', appsAdd);
+  $('ap-check').addEventListener('click', () => {
+    if (!cfg.helper) {
+      appsMsg(T(appsProblem()), 12000);
+      return;
+    }
+    link.next = 0;
+    linkPing().then(() => appsLoad());
   });
 
   // ---------- system ----------
@@ -2669,7 +3055,7 @@
 
   function doGlitch() {
     scheduleGlitch();
-    if (!cfg.glitch || state.paused || document.hidden || gameBusy()) return;
+    if (!cfg.glitch || state.paused || document.hidden || gameBusy() || covered()) return;
     const layer = $('glitch');
     const n = 2 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) {
@@ -2750,6 +3136,7 @@
     unit: { title: K('UNIT'), sub: K('MAINTENANCE AND BOND') },
     hacking: { title: K('HACKING'), sub: K('INTRUSION DRILLS') },
     garden: { title: K('GARDEN'), sub: K('LUNAR TEAR FIELD') },
+    apps: { title: K('APPS'), sub: K('PROGRAM SHORTCUTS') },
     system: { title: K('SYSTEM'), sub: K('UNIT CONFIGURATION') }
   };
   const hooks = {}; // per place: enter, leave, sub(id), refresh(now, force), frame(dt, t)
@@ -2827,11 +3214,17 @@
             action: () => garden && garden.cycleWind(), value: () => (garden ? T(garden.windLabel()) : '--') },
           { id: 'clear', label: K('CLEAR FIELD'), desc: K('Let every flower wither and start over.'), action: armClearField, armed: () => Date.now() < fieldArm }
         ];
+      case 'apps':
+        return [
+          { id: 'list', label: K('SHORTCUTS'), desc: K('Click a shortcut to open it. ADD SHORTCUT lets you choose a program in a YoRHa Helper window.') },
+          { id: 'how', label: K('HOW IT WORKS'), desc: K('What YoRHa Helper does with your shortcuts, and what it never does.') }
+        ];
       case 'system':
         return [
           { id: 'diag', label: K('DIAGNOSTICS'), desc: K('Unit status, display and signal history.') },
           { id: 'settings', label: K('QUICK SETTINGS'), desc: K('Change the look and language from the desktop. Saved on this PC.') },
           { id: 'helper', label: K('YORHA HELPER'), desc: K('Optional music buttons and real-keyboard typing: setup steps, status and the on/off switch.') },
+          { id: 'reboot', label: K('REBOOT'), desc: K('Play the boot screen now. QUICK SETTINGS // BOOT SCREEN sets when it plays at start-up.'), action: () => bootPlay() },
           { id: 'about', label: K('ABOUT'), desc: K('Terminal information.') }
         ];
     }
@@ -3928,7 +4321,7 @@
     act: act,
     emote: emote,
     go: go,
-    ask: (prompt, text, max) => linkAsk(prompt, text, max), // real-keyboard typing through YoRHa Helper
+    ask: (kind, text, max) => linkAsk(kind, text, max), // real-keyboard typing through YoRHa Helper
     helperOnline: () => linkReady(), // running and paired, so its text box can replace the on-screen keyboard
     pingHelper: () => linkPing()
   });
@@ -4960,6 +5353,8 @@
     { label: K('LANGUAGE'), field: 'language', opts: () => [['auto', K('AUTO')]].concat(I18N.list.map((l) => [l.code, l.name, true])) },
     { label: K('THEME'), field: 'theme', opts: [['light', K('DAYLIGHT')], ['dark', K('NIGHT')], ['auto', K('AUTO (BY CLOCK)')]] },
     { label: K('LAYOUT'), field: 'layout', opts: [['left', K('MENU LEFT')], ['right', K('MENU RIGHT')]] },
+    { label: K('BOOT SCREEN'), field: 'bootMode', opts: [['always', K('EVERY START')], ['daily', K('FIRST START OF THE DAY')], ['off', K('OFF')]] },
+    { label: K('BOOT LENGTH'), field: 'bootLength', opts: [[3, K('SHORT')], [6, K('NORMAL')], [10, K('LONG')]], fmt: (v) => T('{n} SEC', { n: Math.round(v) }) },
     { label: K('DESKTOP CHARACTER'), field: 'charMode', opts: [['stand', K('ON')], ['off', K('OFF')]] },
     { label: K('POD LOG'), field: 'showLog', opts: [[true, K('ON')], [false, K('OFF')]] },
     { label: K('DESKTOP AGENDA'), field: 'calWidget', opts: [['auto', K('WHEN SOMETHING IS PLANNED')], ['on', K('ALWAYS')], ['off', K('HIDDEN')]] },
@@ -5022,6 +5417,25 @@
     }, 'reset'));
   }
 
+  hooks.apps = {
+    enter() {
+      apps.sigPlace = '';
+      if (cfg.helper && !linkReady()) {
+        link.next = 0;
+        linkPing();
+      }
+      appsWanted(Date.now());
+    },
+    leave() {
+      if (planner.editing()) planner.leave();
+    },
+    refresh(now, force) {
+      if (force) apps.sigPlace = '';
+      appsWanted(now);
+      renderAppsPlace();
+    }
+  };
+
   hooks.system = {
     sub() {
       closeHelperNote();
@@ -5038,6 +5452,304 @@
       if (nav.sel === 'diag') drawSpark($('ps-spark'));
     }
   };
+
+  // ---------- boot screen ----------
+  // Plays when the wallpaper starts (property 'bootscreen': every start, the first start of the day, or
+  // never) and from SYSTEM > REBOOT. The page head puts the cover up before the first paint; here it waits
+  // for Wallpaper Engine's settings and the language file, then types the checks and slides away. It runs
+  // on the main frame loop, so it keeps the FPS limit and holds still while the wallpaper is paused.
+
+  const BOOT_EXIT = 0.65; // s: the bands sliding away, the end of the boot length
+  const BOOT_MODES = ['always', 'daily', 'off'];
+  // The cover itself is in index.html (so it is up before any script runs); its contents are made here,
+  // and so is the cover when a page without one (an older or modified index.html) loads this script.
+  const bootEl = $('boot') || document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'boot' }), document.body.firstChild);
+  bootEl.innerHTML = '<div class="bt-bands">' + '<i></i>'.repeat(8) + '</div>' +
+    '<div class="bt-body"><div class="bt-head"><span class="bt-brand"></span><span class="bt-cur"></span></div>' +
+    '<div class="bt-sub"></div><div class="bt-rule"></div><div class="bt-lines"></div></div>' +
+    '<div class="bt-title"><div class="bt-big"></div><div class="bt-line"></div><div class="bt-unit"></div><div class="bt-foot"></div></div>' +
+    '<div class="bt-bar"><div class="bt-bar-top"><span class="bt-bar-l"></span><span class="bt-bar-p"></span></div>' +
+    '<div class="bt-track"><div class="bt-fill"></div></div><div class="bt-skip"></div></div>';
+  Array.from(bootEl.querySelectorAll('.bt-bands i')).forEach((b, i) => b.style.setProperty('--i', String(i)));
+  const bootQ = (c) => bootEl.querySelector('.' + c);
+  const bt = {
+    brand: bootQ('bt-brand'), cur: bootQ('bt-cur'), head: bootQ('bt-head'), sub: bootQ('bt-sub'), rule: bootQ('bt-rule'),
+    lines: bootQ('bt-lines'), title: bootQ('bt-title'), big: bootQ('bt-big'), line: bootQ('bt-line'), unit: bootQ('bt-unit'),
+    foot: bootQ('bt-foot'), bar: bootQ('bt-bar'), barL: bootQ('bt-bar-l'), barP: bootQ('bt-bar-p'), fill: bootQ('bt-fill'),
+    skip: bootQ('bt-skip'), bands: Array.from(bootEl.querySelectorAll('.bt-bands i'))
+  };
+  const boot = {
+    active: false,
+    manual: false, // SYSTEM > REBOOT: plays whatever the setting says
+    phase: '', // wait (cover up, settings not in yet) | run | exit
+    t: 0,
+    waited: 0,
+    len: 6,
+    deadline: 0, // Date.now() past which the watchdog lifts the cover
+    left: undefined, // watchdog time left when Wallpaper Engine paused the wallpaper
+    rows: [],
+    brandText: '',
+    subText: '',
+    lastDay: store.get('bootday', ''), // the day the last start-up boot played, read before this one counts
+    savedMode: ''
+  };
+  const covered = () => boot.active && boot.phase !== 'exit';
+
+  // The page head reads this copy of the setting before main.js (or Wallpaper Engine) is there.
+  function syncBoot() {
+    const mode = BOOT_MODES.includes(cfg.bootMode) ? cfg.bootMode : 'always';
+    // A preview link (#bootscreen=off) applies to that page load only.
+    if (mode !== boot.savedMode && !/[#&]bootscreen=/.test(location.hash)) {
+      boot.savedMode = mode;
+      store.set('bootmode', mode);
+    }
+    // Switched off in Wallpaper Engine while the start-up boot is still on screen.
+    if (boot.active && !boot.manual && mode === 'off' && boot.phase === 'run') bootSkip();
+  }
+
+  const bootWanted = () => cfg.bootMode !== 'off' && !(cfg.bootMode === 'daily' && boot.lastDay === dayKey(new Date()));
+
+  // "LABEL: RESULT", split at the last colon that is not inside a time such as 08:00; otherwise a plain line.
+  function bootSplit(raw) {
+    const s = String(raw).trim().slice(0, 64);
+    for (let i = s.length - 1; i > 0; i--) {
+      if (s[i] !== ':' || (/\d/.test(s[i - 1]) && /\d/.test(s[i + 1] || ''))) continue;
+      const l = s.slice(0, i).trim(), r = s.slice(i + 1).trim();
+      if (l && r.length <= 24) return [l, r];
+      break;
+    }
+    return [s, ''];
+  }
+
+  // Live values for {unit}, {time}, {days}, {records} and {audio} in the lines.
+  function bootVars() {
+    const now = new Date();
+    const days = podMem.days + (podMem.lastDay === dayKey(now) ? 0 : 1);
+    const n = gallery.files.length;
+    return {
+      unit: unit().toUpperCase(),
+      time: timeHM(now),
+      days: String(Math.max(1, days)),
+      records: n ? T('{n} FOUND', { n: n }) : T('OK'),
+      audio: audio.hasApi ? T('OK') : T('STANDBY')
+    };
+  }
+  const bootFill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m));
+
+  function bootRow(label, result, cls) {
+    const row = document.createElement('div');
+    row.className = 'bt-row' + (result ? '' : ' plain') + (cls ? ' ' + cls : '');
+    const l = document.createElement('span');
+    l.className = 'l';
+    const d = document.createElement('span');
+    d.className = 'd';
+    const s = document.createElement('span');
+    s.className = 's';
+    row.append(l, d, s);
+    bt.lines.appendChild(row);
+    return { el: row, l: l, d: d, s: s, label: label, result: result, shown: -1, dots: -1, done: false };
+  }
+
+  // Cover up and wait for the settings (start-up), or go straight in (SYSTEM > REBOOT).
+  function bootBegin(manual) {
+    window.YoRHaBootOwned = true;
+    boot.active = true;
+    boot.manual = manual;
+    boot.waited = 0;
+    boot.t = 0;
+    boot.deadline = Date.now() + 20000;
+    boot.left = undefined;
+    bootEl.classList.remove('leaving', 'folded');
+    for (const b of bt.bands) b.style.transform = '';
+    document.documentElement.classList.add('booting');
+    boot.phase = 'wait';
+    if (manual) bootRun();
+  }
+
+  function bootPlay() {
+    if (boot.active || nav.transit) return;
+    try {
+      bootBegin(true);
+    } catch (e) {
+      if (window.console) console.error('[YoRHa] boot screen failed:', e);
+      bootFinish();
+    }
+  }
+
+  function bootRun() {
+    if (!boot.manual && !bootWanted()) {
+      // Wallpaper Engine's own setting says no boot this time (the copy the page head read was older).
+      boot.len = BOOT_EXIT;
+      boot.t = 0;
+      boot.phase = 'exit';
+      bootEl.classList.add('leaving');
+      return;
+    }
+    if (!boot.manual) store.set('bootday', dayKey(new Date()));
+    boot.len = clamp(cfg.bootLength, 2, 15);
+    boot.t = 0;
+    boot.phase = 'run';
+    boot.deadline = Date.now() + (boot.len + 15) * 1000;
+    const v = bootVars();
+    const custom = cfg.bootLines !== DEFAULTS.bootLines;
+    const list = custom
+      ? String(cfg.bootLines || '').split('|').map(bootSplit).filter((l) => l[0]).slice(0, 40)
+      : BOOT_LINES.map((l) => [T(l[0]), l[1].charAt(0) === '{' ? l[1] : T(l[1])]);
+    bt.lines.textContent = '';
+    bt.lines.classList.remove('over');
+    boot.rows = list.map((l) => bootRow(bootFill(l[0], v), l[1]));
+    boot.rows.push(bootRow(T('ALL SYSTEMS NOMINAL'), '', 'final'));
+    boot.brandText = 'YoRHa ' + T('// TACTICAL TERMINAL');
+    boot.subText = T('BOOT SEQUENCE') + '  //  ' + T('UNIT {u}', { u: v.unit }) + '  //  ' + v.time;
+    setText(bt.brand, '');
+    setText(bt.sub, '');
+    bt.head.appendChild(bt.cur);
+    bootStyle(bt.rule, 'transform', 'scaleX(0)');
+    bt.big.textContent = 'YoRHa';
+    bt.unit.textContent = T('UNIT {u} // ONLINE', { u: v.unit });
+    bt.foot.textContent = footerLabel();
+    bootStyle(bt.line, 'transform', 'scaleX(0)');
+    bt.title.classList.remove('on');
+    bt.barL.textContent = T('SYSTEM BOOT');
+    bt.skip.textContent = T('CLICK TO SKIP');
+    bt.skip.classList.remove('on');
+    bt.bar.classList.remove('on');
+    bootStyle(bt.fill, 'width', '0%');
+    setText(bt.barP, '0%');
+  }
+
+  const ease = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
+  function bootStyle(el, prop, v) {
+    if (el['_bs' + prop] === v) return;
+    el['_bs' + prop] = v;
+    el.style[prop] = v;
+  }
+  const span = (t, a, b) => (t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a));
+
+  function typeInto(el, text, p, row) {
+    const n = Math.round(text.length * p);
+    if (row) {
+      if (row.shown === n) return;
+      row.shown = n;
+    }
+    setText(el, text.slice(0, n));
+  }
+
+  // One frame. Times are in seconds from the start of the run; run = the part before the slide-away.
+  function bootFrame(dt) {
+    if (boot.phase === 'wait') {
+      boot.waited += dt;
+      // In Wallpaper Engine the settings come in shortly after load; a plain browser never sends any.
+      const settled = weSeen || boot.waited > (audio.hasApi ? 2 : 0.3);
+      if ((settled && !I18N.loading) || boot.waited > 3.5) bootRun();
+      return;
+    }
+    boot.t += dt;
+    const t = boot.t;
+    if (boot.phase === 'exit') {
+      const k = span(t, 0, boot.len);
+      bt.bands.forEach((b, i) => {
+        const p = ease(span(k, i * 0.05, i * 0.05 + 0.6));
+        b.style.transform = p ? 'translateX(' + (p * 101).toFixed(2) + '%)' : '';
+      });
+      if (t >= boot.len) bootFinish();
+      return;
+    }
+    const run = boot.len - BOOT_EXIT;
+    if (t >= run) {
+      boot.phase = 'exit';
+      boot.t = 0;
+      boot.len = BOOT_EXIT;
+      bootEl.classList.add('leaving');
+      return;
+    }
+    const u = t / run; // 0..1 through the run
+    typeInto(bt.brand, boot.brandText, span(u, 0.0, 0.08));
+    typeInto(bt.sub, boot.subText, span(u, 0.05, 0.14));
+    bootStyle(bt.rule, 'transform', 'scaleX(' + ease(span(u, 0.08, 0.17)).toFixed(3) + ')');
+    if (u > 0.1) bt.bar.classList.add('on');
+    if (t > 0.9) bt.skip.classList.add('on');
+    // The checks share 0.17..0.72; each types its label, draws its leader, then shows its result.
+    const rows = boot.rows, n = rows.length, a = 0.17, slot = (0.72 - a) / Math.max(1, n);
+    let done = 0;
+    for (let i = 0; i < n; i++) {
+      const r = rows[i], s0 = a + i * slot;
+      if (u < s0) break;
+      const q = (u - s0) / slot;
+      if (r.shown < 0) {
+        r.el.classList.add('on');
+        r.el.insertBefore(bt.cur, r.d); // the cursor follows the label being typed
+        // A list taller than the screen keeps its newest lines and fades out the oldest at the top.
+        if (!bt.lines.classList.contains('over') && rows[0].el.getBoundingClientRect().top < bt.lines.getBoundingClientRect().top - 1) {
+          bt.lines.classList.add('over');
+        }
+      }
+      typeInto(r.l, r.label, span(q, 0, 0.45), r);
+      const dots = Math.round(ease(span(q, 0.4, 0.8)) * 100);
+      if (dots !== r.dots) {
+        r.dots = dots;
+        r.d.style.transform = 'scaleX(' + (dots / 100) + ')';
+      }
+      if (!r.done && q >= 0.85) {
+        r.done = true;
+        if (r.result) r.s.textContent = bootFill(r.result, bootVars());
+        r.s.classList.add('on');
+      }
+      if (r.done) done++;
+    }
+    const p = Math.min(1, (done + (u > a ? 0.5 : 0)) / (n + 0.5));
+    bootStyle(bt.fill, 'width', (p * 100).toFixed(1) + '%');
+    setText(bt.barP, Math.round(p * 100) + '%');
+    // Then the lines fold away for the title.
+    if (u > 0.76 && !bootEl.classList.contains('folded')) bootEl.classList.add('folded');
+    if (u > 0.79 && !bt.title.classList.contains('on')) bt.title.classList.add('on');
+    if (u > 0.8) bootStyle(bt.line, 'transform', 'scaleX(' + ease(span(u, 0.8, 0.95)).toFixed(3) + ')');
+  }
+
+  // A click jumps to the slide-away.
+  function bootSkip() {
+    if (boot.phase === 'run') boot.t = Math.max(boot.t, boot.len - BOOT_EXIT);
+    else if (boot.phase === 'wait') boot.waited = 99;
+  }
+
+  function bootFinish() {
+    boot.active = false;
+    boot.phase = '';
+    boot.rows = [];
+    document.documentElement.classList.remove('booting');
+    bootEl.classList.remove('leaving', 'folded');
+    bt.title.classList.remove('on');
+    bt.lines.textContent = '';
+    for (const b of bt.bands) b.style.transform = '';
+  }
+
+  // Never leave the wallpaper behind a cover: an error in a frame, or a boot that runs far over time.
+  function bootStep(dt) {
+    try {
+      bootFrame(dt);
+    } catch (e) {
+      if (window.console) console.error('[YoRHa] boot screen failed:', e);
+      bootFinish();
+    }
+  }
+  function bootWatch(now) {
+    if (boot.active && now > boot.deadline) bootFinish();
+  }
+  // A pause (a full-screen game started at sign-in) holds the boot where it is; the watchdog's time
+  // stops with it, so the boot still plays when the desktop comes back instead of being cut off.
+  function bootPause(paused) {
+    if (!boot.active) return;
+    if (paused) boot.left = Math.max(0, boot.deadline - Date.now());
+    else if (boot.left !== undefined) {
+      boot.deadline = Date.now() + Math.max(boot.left, 5000);
+      boot.left = undefined;
+    }
+  }
+
+  bootEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    bootSkip();
+  });
 
   // ---------- language switch ----------
 
@@ -5117,6 +5829,8 @@
     }
     // A rAF timestamp can predate lastFrame; a negative step would make the audio smoothing diverge.
     const dt = Math.max(0, Math.min(0.1, (now - lastFrame) / 1000));
+    // The boot screen keeps real time even when start-up is slow (a busy PC right after sign-in).
+    const bootDt = Math.max(0, Math.min(0.25, (now - lastFrame) / 1000));
     lastFrame = now;
     const t = now / 1000;
 
@@ -5129,6 +5843,10 @@
 
     if (!audio.hasApi) fakeAudio(t);
     updateAudio(dt);
+    if (boot.active) {
+      bootStep(bootDt);
+      if (covered()) return; // nothing else shows under the cover
+    }
     updateParallax(dt);
     if (cfg.particles > 0) drawParticles(dt, t);
     drawGlobe(dt, t);
@@ -5146,14 +5864,18 @@
   function slowTick() {
     if (state.paused) return;
     const now = Date.now();
+    bootWatch(now);
     updateClock(new Date(now));
     if (!nav.place) cycleTick(now);
     galleryTick(now);
     actorTick();
     podTick(now);
     timerTick(now);
-    wellTick(now);
-    planner.tick(now);
+    // Alerts and their chime wait until the boot screen has lifted.
+    if (!covered()) {
+      wellTick(now);
+      planner.tick(now);
+    }
     linkTick(now);
     unitTick(now);
     refreshPanel(now);
@@ -5167,6 +5889,7 @@
   }
 
   window.addEventListener('resize', () => {
+    apps.sigHub = ''; // the hub's tile count depends on the panel's size
     for (const id in figs) layoutFig(figs[id]);
     positionCursor();
     positionSideCursor();
@@ -5201,6 +5924,7 @@
   // settings would never arrive, and without the loops nothing would move.
   try {
     I18N.translateStatic(document.body); // remember the English originals before any language applies
+    if (document.documentElement.classList.contains('booting')) bootBegin(false);
     applyConfig();
     if (previewChars) setGalleryFiles(previewChars);
     // Outside Wallpaper Engine nothing sends the folder property: show the bundled set.
@@ -5210,11 +5934,12 @@
     updateClock(new Date());
   } catch (e) {
     if (window.console) console.error('[YoRHa] start-up step failed:', e);
+    try { bootFinish(); } catch (e2) { document.documentElement.classList.remove('booting'); }
   }
   scheduleIdle(Date.now() + 15000);
   // After Wallpaper Engine has applied the unit name, and once the language file is in.
   setTimeout(function hello() {
-    if (I18N.loading) setTimeout(hello, 300);
+    if (I18N.loading || boot.active) setTimeout(hello, 300);
     else greet();
   }, 1500);
 
@@ -5265,6 +5990,7 @@
     },
     setPaused: function (isPaused) {
       state.paused = !!isPaused;
+      bootPause(state.paused);
     }
   };
 

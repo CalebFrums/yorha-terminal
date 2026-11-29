@@ -93,8 +93,13 @@
     const ED_KINDS = {
       cal: { add: K('NEW ENTRY'), edit: K('EDIT ENTRY'), name: K('CALENDAR'), presets: CAL_PRESETS },
       sched: { add: K('NEW ACTIVITY'), edit: K('EDIT ACTIVITY'), name: K('WEEKLY SCHEDULE'), presets: SCH_PRESETS },
-      order: { add: K('NEW ORDER'), edit: K('EDIT ORDER'), name: K('DAILY ORDERS'), presets: ORDER_PRESETS }
+      order: { add: K('NEW ORDER'), edit: K('EDIT ORDER'), name: K('DAILY ORDERS'), presets: ORDER_PRESETS },
+      // An APPS shortcut (main.js asks YoRHa Helper to rename, move or remove it). Removing never touches the file.
+      app: { add: K('EDIT SHORTCUT'), edit: K('EDIT SHORTCUT'), name: K('APPS'), presets: [], del: K('REMOVE FROM LIST') }
     };
+    // Lists kept by main.js (daily orders, APPS shortcuts): a title and a position, saved through callbacks.
+    const listKind = (k) => k === 'order' || k === 'app';
+    const delLabel = () => T((ED_KINDS[ed.kind] && ED_KINDS[ed.kind].del) || K('DELETE'));
 
     const newId = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     const cleanTitle = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max || MAX_TITLE);
@@ -1346,12 +1351,12 @@
       ed.kata = false;
       ed.tip = '';
       ed.layout = KB_DEFAULT[lang] || 'abc';
-      ed.max = kind === 'order' ? ORDER_LEN : MAX_TITLE;
+      ed.max = kind === 'order' ? ORDER_LEN : kind === 'app' ? 40 : MAX_TITLE;
       endCompose();
       if (kind === 'cal') {
         const d = day || midnight(Date.now());
         ed.v = rec ? JSON.parse(JSON.stringify(rec)) : { id: '', title: '', date: keyOf(d), time: '', rep: 'none', rem: 0 };
-      } else if (kind === 'order') {
+      } else if (listKind(kind)) {
         ed.v = { title: ed.ord.title || '', pos: ed.ord.pos };
       } else {
         ed.v = rec ? JSON.parse(JSON.stringify(rec)) : Object.assign({ id: '', title: '', days: [1, 2, 3, 4, 5], start: '09:00', end: '10:00', rem: -1 }, preset || {});
@@ -1361,7 +1366,7 @@
       setText($('ed-head'), T(rec ? ek.edit : ek.add));
       setText($('ed-kind'), T(ek.name));
       $('ed-del').style.display = rec ? '' : 'none';
-      setText($('ed-del'), T('DELETE'));
+      setText($('ed-del'), delLabel());
       syncKb();
       api.pingHelper(); // its answer shows or hides the on-screen keyboard (helperChanged); nothing while switched off
 
@@ -1417,8 +1422,8 @@
         rows.appendChild(edRow(K('TIME'), timeBox));
         rows.appendChild(edRow(K('REPEAT'), chips(REPEATS, (x) => v.rep === x, (x) => { v.rep = x; })));
         rows.appendChild(edRow(K('ALERT'), chips(CAL_REMIND, (x) => v.rem === x, (x) => { v.rem = x; }), 'span2'));
-      } else if (kind === 'order') {
-        // Where the order sits in the list: 1 is the top.
+      } else if (listKind(kind)) {
+        // Where the entry sits in the list: 1 is the top.
         const n = ed.ord.count;
         if (n > 1) rows.appendChild(edRow(K('POSITION'), stepper(() => v.pos, (d) => { v.pos = Math.max(0, Math.min(n - 1, v.pos + d)); },
           (p) => (p + 1) + ' / ' + n), 'span2'));
@@ -1484,8 +1489,8 @@
         renderTitle();
         return;
       }
-      if (ed.kind === 'order') {
-        // main.js keeps the list; it answers with a reason when the order cannot be saved.
+      if (listKind(ed.kind)) {
+        // main.js keeps the list; it answers with a reason when the entry cannot be saved.
         const why = ed.ord.save(v.title, v.pos);
         if (why) {
           ed.tip = why;
@@ -1540,10 +1545,10 @@
       if (now > ed.armDel) {
         ed.armDel = now + 4000;
         setText($('ed-del'), T('CONFIRM?'));
-        setTimeout(() => { if (ed.open && Date.now() > ed.armDel) setText($('ed-del'), T('DELETE')); }, 4100);
+        setTimeout(() => { if (ed.open && Date.now() > ed.armDel) setText($('ed-del'), delLabel()); }, 4100);
         return;
       }
-      if (ed.kind === 'order') {
+      if (listKind(ed.kind)) {
         ed.ord.remove();
         closeEditor();
         return;
@@ -1572,9 +1577,10 @@
       ed.hc = false;
       ed.waiting = true;
       $('ed-pc').classList.add('off');
-      ed.tip = T('Type in the window that opened, then press Enter.');
+      // The helper's box does not take the keyboard by itself (so no page can catch keys typed elsewhere).
+      ed.tip = T('Click the window that opened, type there, then press Enter.');
       renderTitle();
-      api.ask(T(ED_KINDS[ed.kind].name) + ' // ' + T('TITLE'), ed.title, ed.max).then((res) => {
+      api.ask(ed.kind, ed.title, ed.max).then((res) => {
         ed.waiting = false;
         $('ed-pc').classList.remove('off');
         if (!ed.open) return;
@@ -1675,6 +1681,11 @@
       editOrder: (o) => {
         ed.ord = o;
         openEditor('order', o.isNew ? null : o);
+      },
+      // An APPS shortcut: o = { title, pos, count, save(title, pos) -> '' or a reason, remove() }.
+      editApp: (o) => {
+        ed.ord = o;
+        openEditor('app', o);
       },
       leave: closeEditor,
       helperChanged: () => { if (ed.open) syncKb(); },

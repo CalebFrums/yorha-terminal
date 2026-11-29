@@ -21,10 +21,12 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 | **UNIT** | Look after your character, Tamagotchi style. Bond unlocks accessories; outfits switch freely |
 | **HACKING** | BREACH, a 3D intrusion drill built on three.js. Also INTERCEPT, LOGIC LOCK and your records |
 | **GARDEN** | Plant Lunar Tears and stir the wind with the cursor |
-| **SYSTEM** | Diagnostics and quick settings you can change from the desktop |
+| **APPS** | Shortcuts to your programs, game shortcuts and files: click one to open it (needs [YoRHa Helper](#yorha-helper-optional)) |
+| **SYSTEM** | Diagnostics, quick settings you can change from the desktop, YoRHa Helper setup and REBOOT |
 
 ## Features
 
+- A boot screen: on start the terminal types out a YoRHa system check, then shows YoRHa // UNIT ONLINE and slides away to the hub. It plays on every start, on the first start of the day, or never; its length (2 to 15 s) and its lines are yours to set (`{unit}`, `{time}`, `{days}`, `{records}` and `{audio}` show live values). Click to skip; SYSTEM > REBOOT plays it again
 - A live clock and date in the YoRHa menu style
 - An audio visualizer and floating particles, with scanlines and glitches. A sensitivity setting and an auto-boost make quiet music show up too
 - A Pod log with about 210 lines that react to the time, the music and what you do (try petting the Pod: move in slow circles over its log)
@@ -42,10 +44,11 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 
 ## YoRHa Helper (optional)
 
-Wallpaper Engine lets a wallpaper see what is playing but not control it, and it sends wallpapers no key presses. [`helper/`](helper) fills both gaps on your own PC:
+Wallpaper Engine lets a wallpaper see what is playing but not control it, it sends wallpapers no key presses, and a wallpaper cannot start programs. [`helper/`](helper) fills those gaps on your own PC:
 
 - **Music buttons**: INTEL's previous, play/pause and next press the Windows media keys, so Spotify, browsers and most players respond
 - **Real keyboard typing**: TYPE ON PC KEYBOARD in the calendar and schedule editors opens a small text box. You type there with your own keyboard, and input methods for Chinese, Japanese and Korean work too. It never reads keys typed anywhere else
+- **APPS (program shortcuts)**: ADD SHORTCUT opens the helper's own Windows file window, where you choose a program, a game shortcut or a file; the helper keeps the list (`shortcuts.txt`, at most 24). The wallpaper shows names and icons and can only ask the helper to open, rename, move or remove an entry by its id: it never sends a path or a command line, so no page can make the helper start anything you did not choose. It opens at most one program a second, ten a minute. Needs version 4 or newer
 
 **Setup** (the same steps are inside the wallpaper under SYSTEM > YORHA HELPER):
 
@@ -54,11 +57,19 @@ Wallpaper Engine lets a wallpaper see what is playing but not control it, and it
 3. In the wallpaper, open **SYSTEM > YORHA HELPER** and press **SWITCH ON**. The switch is off by default and shows a disclaimer first.
 4. Press **PAIR**. The wallpaper shows a six-digit code and the helper opens a small box: click the box and type the code there. The status changes to ONLINE. You only do this once.
 
-Updating from an older copy: replace the files in your folder and double-click `Install-YoRHaHelper.cmd` again (it stops the old helper and starts the new one), then pair once. Version 3 (November 2026) is the first that needs pairing.
+Updating from an older copy: replace the files in your folder and double-click `Install-YoRHaHelper.cmd` again (it stops the old helper and starts the new one). Version 3 (November 2026) is the first that needs pairing; pairings from version 3 on stay valid.
 
-`Uninstall-YoRHaHelper.cmd` stops it, removes it from startup and forgets the pairing; then delete the folder. `Start-YoRHaHelper.cmd` runs it once without adding it to startup. It is one readable PowerShell script (open it in Notepad) with no install, no admin rights and no extra downloads.
+| Version | What changed |
+| --- | --- |
+| 5 | Each window (pairing box, text box, file window) runs on its own STA thread, and the request loop watches every connection with `Socket.Select`. While a window is open, pings, music keys and shortcuts still answer at once, so a website that opens the pairing box can no longer hold the helper up. One window of each kind at a time (a second request gets `429 busy`/`wait`); a window closes as soon as the page that asked for it hangs up (a wallpaper reload, an aborted request); headers must arrive within 3 s (at most 16 half-read connections, the oldest is dropped). The text and pairing boxes are modeless and are never activated by their own thread, even when Windows would allow it. Fixed: version 4 never closed a forgotten file window that had not been clicked (`GetLastActivePopup` finds nothing for a dialog that was never active). `ping` reports `"threads": true`, and the wallpaper then stops holding requests back while a window is open |
+| 4 | APPS (program shortcuts). Window headings and buttons are always the helper's own words (pages pick only the editor and the language); no more Alt-tap focus grab; rate limits use UTC; a damaged shortcut list cannot stop it from starting |
+| 3 | Pairing: the wallpaper's requests carry `Origin: null`, which any website can also send from a sandboxed frame, so every command needs a key handed out by the pairing box |
 
-**Privacy.** The helper listens on `127.0.0.1:47823`, which only programs on your PC can reach. It never connects to the internet and keeps no log; the only file it writes is its pairing key (`%LOCALAPPDATA%\YoRHa Helper\keys.txt`). It obeys only a wallpaper you paired with it: a website never sees the code, so it cannot press keys or open the box. The wallpaper keeps your calendar and schedule on your PC (Wallpaper Engine's local storage) and sends nothing to any server.
+`Uninstall-YoRHaHelper.cmd` stops it, removes it from startup and deletes the pairing key and the shortcut list; then delete the folder. `Start-YoRHaHelper.cmd` runs it once without adding it to startup. `YoRHaHelper.ps1 -Forget` cancels every pairing key at once. It is one readable PowerShell script (open it in Notepad) with no install, no admin rights and no extra downloads.
+
+**Privacy.** The helper listens on `127.0.0.1:47823`, which only programs on your PC can reach. It never connects to the internet and keeps no log. It writes two small files in `%LOCALAPPDATA%\YoRHa Helper`: `keys.txt` (the pairing key) and `shortcuts.txt` (the name and location of each shortcut you added). It obeys only a wallpaper you paired with it: a website never sees the code, so it cannot press keys, open the text box or start programs. A website can open the pairing box, but only one at a time, and three tries that are not completed lock pairing for 10 minutes. The text box and pairing box come up on top but never take the keyboard by themselves (click one to type), and their headings and buttons are the helper's own words. The file window is Windows' own and may come to the front, but it only ever returns a file that exists. The wallpaper keeps your calendar, schedule and unit on your PC (Wallpaper Engine's local storage) and sends nothing to any server.
+
+**The pairing key and other wallpapers.** Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you install could read YoRHa Terminal's pairing key. With it, a page can do only what YoRHa Terminal does: press the media keys, open the text box (with the helper's own heading, and it only gets what you type into that box), and open, rename, move or remove entries of your shortcut list. It cannot add a program to the list, name a file or run a command. Run `YoRHaHelper.ps1 -Forget` (or Uninstall) to cancel every key, then pair again.
 
 ## Demo notes
 
@@ -70,7 +81,8 @@ The demo runs the same files Wallpaper Engine does, but in a browser. Some parts
 ```
 #theme=dark                  light | dark | auto
 #language=ja                 auto | en | zh | ja | ko | ru | de | fr | es | pt
-#place=hacking               map | quests | intel | archive | unit | hacking | garden | system
+#place=hacking               map | quests | intel | archive | unit | hacking | garden | apps | system
+#bootscreen=off              always | daily | off (the boot screen)
 #place=quests&sub=wellness&wellness=true
 #place=quests&sub=calendar   (also sub=schedule)
 #audiogain=300&audioauto=false
@@ -97,7 +109,7 @@ To use it in Wallpaper Engine, subscribe on the Workshop. Or open the editor, cr
 | `index.html`, `style.css`, `main.js` | The terminal, its panels, places and settings |
 | `games.js`, `breach3d.js` | HACKING drills (BREACH uses `vendor/three.min.js`, MIT) |
 | `planner.js` | CALENDAR, WEEKLY SCHEDULE, alerts, the desktop agenda and the on-screen keyboard |
-| `helper/` | YoRHa Helper: music buttons and real-keyboard typing (optional, runs on your PC only) |
+| `helper/` | YoRHa Helper: music buttons, real-keyboard typing and program shortcuts (optional, runs on your PC only) |
 | `podlines.js` | The Pod's dialogue banks |
 | `i18n.js`, `i18n/*.txt`, `lang/*.js` | Translations. Edit `i18n/<code>.txt`, then run `node tools/build_i18n.mjs` |
 | `project.json` | Wallpaper Engine project and its properties |

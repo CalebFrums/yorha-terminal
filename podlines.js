@@ -299,6 +299,7 @@
         unit: ['Report: Maintenance bay open. {mine} is waiting.', 'Report: Unit records loaded. Bond level with {mine}: {bond}.'],
         hacking: ['Report: Intrusion drills ready. This unit keeps score. It always keeps score.', 'Report: Drill terminal online. Pod 153 is watching. Probably.'],
         garden: ['Report: Arrived at the field. Soil conditions acceptable for Lunar Tears.', 'Report: The field is quiet. Moon phase: {moon}.'],
+        apps: ['Report: Program shortcuts listed. This unit cannot open them itself. YoRHa Helper can.', 'Report: Launch bay open. Proposal: choose a program, then return to the mission.'],
         system: ['Report: Configuration access granted. Please do not delete this unit.', 'Report: System menu open. This unit\'s own settings are not adjustable. It checked.']
       }
     },

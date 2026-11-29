@@ -19,6 +19,7 @@ ARCHIVE
 UNIT
 HACKING
 GARDEN
+APPS
 SYSTEM
 AGENDA
 ENTER
@@ -130,18 +131,25 @@ ACCESSORIES
 BREACH // TOP RUNS
 INTERCEPT // TOP RUNS
 LOGIC LOCK // FASTEST LOCKS
+ADD SHORTCUT
+CHECK AGAIN
+CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE OR REMOVE IT // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE THE PROGRAM
+APPS // HOW IT WORKS
+A wallpaper cannot start programs on its own. APPS asks YoRHa Helper, version 4 or newer, to open them for you. Setup steps are in SYSTEM > YORHA HELPER.
+You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too) or any file. The helper keeps the list on this PC.
+The wallpaper only asks the helper to open an entry from that list. It never sends a file name or a command, so no web page can make the helper start something you did not choose.
+EDIT renames, moves or removes a shortcut. Uninstall-YoRHaHelper.cmd deletes the whole list.
 CHARACTER RECORDS
 SAVED ON THIS PC // CHANGING THE SAME PROPERTY IN WALLPAPER ENGINE REPLACES IT
 YORHA HELPER // SETUP
-CHECK AGAIN
 SWITCH ON
-Optional. It adds working music buttons in INTEL and TYPE ON PC KEYBOARD in the calendar and schedule editors. Everything else works without it.
+Optional. It adds working music buttons in INTEL, TYPE ON PC KEYBOARD in the calendar and schedule editors, and program shortcuts in APPS. Everything else works without it.
 On this PC, open github.com/CalebFrums/yorha-terminal in your web browser.
 Click Download YoRHaHelper.zip near the top of the page, then unzip it into a folder you will keep, such as Documents.
 In that folder, double-click Install-YoRHaHelper.cmd. If Windows asks, choose Run (or More info, then Run anyway). It starts now and with Windows.
 Come back here and press SWITCH ON. A disclaimer explains what it does first.
 Press PAIR, click the box that YoRHa Helper opens, then type the six-digit code shown here.
-The status above changes to ONLINE, and the music buttons in INTEL work.
+The status above changes to ONLINE. The music buttons in INTEL work, and APPS can open your shortcuts.
 PAIRING CODE
 PAIR
 TO REMOVE IT: DOUBLE-CLICK UNINSTALL-YORHAHELPER.CMD, THEN DELETE THE FOLDER // IT ONLY TALKS TO THIS PC, KEEPS NO LOG AND NEVER GOES ONLINE
@@ -152,8 +160,8 @@ Mouse input must be allowed in Wallpaper Engine for the hub and the places to re
 GLORY TO MANKIND
 YORHA HELPER // DISCLAIMER
 YoRHa Helper is a small, optional program from this wallpaper's GitHub page (github.com/CalebFrums/yorha-terminal, folder helper). You download and start it yourself; the wallpaper cannot install anything.
-With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for two things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, and opening a text box when you choose TYPE ON PC KEYBOARD.
-Privacy: nothing is sent to the internet or to the author. The helper keeps no log, and the only file it writes holds its pairing key. It reads only what you type into its own text box, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.
+With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for three things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, opening a text box when you choose TYPE ON PC KEYBOARD, and opening the program shortcuts you chose in APPS.
+Privacy: nothing is sent to the internet or to the author. The helper keeps no log; the only files it writes hold its pairing key and your list of shortcuts. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.
 With the switch off, the wallpaper never contacts the helper. You can switch it off again here at any time.
 Setup steps are in SYSTEM > YORHA HELPER.
 CANCEL
@@ -166,6 +174,20 @@ Glory to Mankind
 
 ## ui.terminal
 {n} DAY|{n} DAYS
+INITIALIZING SYSTEM
+OK
+MEMORY CHECK
+BLACK BOX SIGNAL
+STABLE
+VITAL SIGNS
+LOADING MAP DATA
+AUDIO SENSOR
+POD LINK
+ESTABLISHED
+CONNECTED
+EMOTIONAL PARAMETERS
+SUPPRESSED
+COMBAT SYSTEMS
 Glory to Mankind.
 Hm.
 Systems nominal.
@@ -182,6 +204,7 @@ VISUAL RECORD
 MAINTENANCE BAY
 INTRUSION DRILLS
 LUNAR TEAR FIELD
+PROGRAM SHORTCUTS
 UNIT DIAGNOSTICS
 SUNDAY
 MONDAY
@@ -250,6 +273,8 @@ SIGNAL SENT // PREVIOUS TRACK
 SIGNAL SENT // PLAY / PAUSE
 YORHA HELPER IS OFF // SETUP AND SWITCH IN SYSTEM > YORHA HELPER
 YORHA HELPER LOST // IS YORHA HELPER STILL RUNNING?
+CALENDAR
+WEEKLY SCHEDULE
 HELPER OFF
 HELPER OFFLINE
 HELPER OUT OF DATE
@@ -264,6 +289,29 @@ STATUS // {s}
 SWITCH OFF
 THIS COPY IS OUT OF DATE // DOWNLOAD YORHAHELPER.ZIP AGAIN, THEN RUN INSTALL-YORHAHELPER.CMD
 PRESS PAIR TO CONNECT THIS WALLPAPER
+APPS NEEDS YORHA HELPER 4 // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)
+WAIT A MOMENT, THEN TRY AGAIN
+THE LIST IS FULL // REMOVE A SHORTCUT FIRST
+CHOOSE A PROGRAM IN THE YORHA HELPER WINDOW
+ALREADY ON THE LIST
+SHORTCUT ADDED
+Shortcut added to APPS.
+NOTHING CHOSEN
+FILE NOT FOUND // EDIT TO REMOVE IT
+OPENING // {name}
+Program request sent: {name}.
+TOO MANY AT ONCE // WAIT A MOMENT
+WINDOWS COULD NOT OPEN IT
+NOT SAVED // TRY AGAIN
+REMOVED FROM THE LIST // THE PROGRAM ITSELF IS UNTOUCHED
+NO SHORTCUTS YET // ENTER APPS TO ADD THEM
+{n} MORE IN APPS
+CLICK A SHORTCUT TO OPEN IT
+LOADING
+{n} / {max} SHORTCUTS
+NO SHORTCUTS YET // PRESS ADD SHORTCUT
+FILE NOT FOUND
+EDIT
 {n} FPS
 CAP {n}
 SIMULATED
@@ -325,9 +373,7 @@ UNIT CONFIGURATION
 OPERATIONS
 Progress of the current hour, day, week, month and year.
 Your own checklist. Click an order to mark it complete. Resets every day.
-CALENDAR
 Events and reminders. Click a day to open it; NEW ENTRY adds one. Alerts show above the hub panel with a chime.
-WEEKLY SCHEDULE
 Your week at a glance. Click an empty slot to add an activity, or an activity to change it.
 FOCUS TIMER
 A timed operation for focused work. The Pod reports when it ends, even from the hub.
@@ -362,12 +408,18 @@ WIND
 Cursor: your movement makes gusts. Calm: still air. Storm: a constant gale.
 CLEAR FIELD
 Let every flower wither and start over.
+SHORTCUTS
+Click a shortcut to open it. ADD SHORTCUT lets you choose a program in a YoRHa Helper window.
+HOW IT WORKS
+What YoRHa Helper does with your shortcuts, and what it never does.
 DIAGNOSTICS
 Unit status, display and signal history.
 QUICK SETTINGS
 Change the look and language from the desktop. Saved on this PC.
 YORHA HELPER
 Optional music buttons and real-keyboard typing: setup steps, status and the on/off switch.
+REBOOT
+Play the boot screen now. QUICK SETTINGS // BOOT SCREEN sets when it plays at start-up.
 ABOUT
 Terminal information.
 CURSOR
@@ -432,7 +484,6 @@ Daily orders restored from the wallpaper properties.
 NO ORDERS ASSIGNED
 COMPLETE
 PENDING
-EDIT
 {weekday}  {day} {month}
 STREAK {days}
 All daily orders complete. Streak: {days}. Glory to Mankind.
@@ -594,6 +645,14 @@ AUTO (BY CLOCK)
 LAYOUT
 MENU LEFT
 MENU RIGHT
+BOOT SCREEN
+EVERY START
+FIRST START OF THE DAY
+BOOT LENGTH
+SHORT
+NORMAL
+LONG
+{n} SEC
 DESKTOP CHARACTER
 ON
 POD LOG
@@ -613,7 +672,6 @@ AUDIO SENSITIVITY
 AUTO-BOOST QUIET AUDIO
 PARTICLES
 LOW
-NORMAL
 HIGH
 SCANLINES AND GRAIN
 GLITCH EFFECT
@@ -627,6 +685,12 @@ NEVER
 CUSTOM
 USE WALLPAPER ENGINE SETTINGS
 Quick settings cleared. Wallpaper Engine properties restored.
+{n} FOUND
+ALL SYSTEMS NOMINAL
+BOOT SEQUENCE
+UNIT {u} // ONLINE
+SYSTEM BOOT
+CLICK TO SKIP
 
 ## ui.games
 Intercept drill ended. Score {score}, wave {wave}, accuracy {acc}%.
@@ -777,6 +841,8 @@ Sleep before midnight
 EDIT ENTRY
 EDIT ACTIVITY
 EDIT ORDER
+EDIT SHORTCUT
+REMOVE FROM LIST
 today
 Calendar: {title}, {when}.
 Schedule: {title} at {when}.
@@ -822,7 +888,7 @@ The end time must differ from the start.
 Calendar entry saved: {title}.
 Activity saved: {title}.
 Entry deleted: {title}.
-Type in the window that opened, then press Enter.
+Click the window that opened, type there, then press Enter.
 YoRHa Helper is off. Setup steps and the switch: SYSTEM > YORHA HELPER.
 YoRHa Helper is not running. Setup steps: SYSTEM > YORHA HELPER.
 YoRHa Helper is not paired yet. Press PAIR in SYSTEM > YORHA HELPER.
@@ -1268,6 +1334,10 @@ Report: Drill terminal online. Pod 153 is watching. Probably.
 ## pod.events.place.garden
 Report: Arrived at the field. Soil conditions acceptable for Lunar Tears.
 Report: The field is quiet. Moon phase: {moon}.
+
+## pod.events.place.apps
+Report: Program shortcuts listed. This unit cannot open them itself. YoRHa Helper can.
+Report: Launch bay open. Proposal: choose a program, then return to the mission.
 
 ## pod.events.place.system
 Report: Configuration access granted. Please do not delete this unit.

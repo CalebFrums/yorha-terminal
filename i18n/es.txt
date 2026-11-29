@@ -14,6 +14,7 @@ ARCHIVO
 UNIDAD
 HACKEO
 JARDÍN
+APPS
 SISTEMA
 AGENDA
 ENTRAR
@@ -125,18 +126,25 @@ ACCESORIOS
 BRECHA // MEJORES PARTIDAS
 INTERCEPCIÓN // MEJORES PARTIDAS
 CERROJO LÓGICO // MÁS RÁPIDOS
+AÑADIR ACCESO
+COMPROBAR DE NUEVO
+HAZ CLIC EN UN ACCESO PARA ABRIRLO // EDITAR PARA RENOMBRARLO, MOVERLO O QUITARLO // AÑADIR ACCESO ABRE UNA VENTANA DE YORHA HELPER DONDE ELIGES EL PROGRAMA
+APPS // CÓMO FUNCIONA
+Un fondo no puede iniciar programas por sí solo. APPS le pide a YoRHa Helper, versión 4 o posterior, que los abra por ti. Los pasos de instalación están en SISTEMA > YORHA HELPER.
+Cada acceso lo añades en una ventana del propio YoRHa Helper: un programa, un acceso directo del escritorio o del menú Inicio (también juegos) o cualquier archivo. El helper guarda la lista en este PC.
+El fondo solo le pide al helper que abra una entrada de esa lista. Nunca envía un nombre de archivo ni un comando, así que ninguna página web puede hacer que el helper inicie algo que no elegiste.
+EDITAR renombra, mueve o quita un acceso. Uninstall-YoRHaHelper.cmd borra toda la lista.
 REGISTROS DE PERSONAJES
 GUARDADO EN ESTE PC // CAMBIAR LA MISMA PROPIEDAD EN WALLPAPER ENGINE LO SUSTITUYE
 YORHA HELPER // INSTALACIÓN
-COMPROBAR DE NUEVO
 ACTIVAR
-Opcional. Hace funcionar los botones de música de INTELIGENCIA y añade ESCRIBIR CON EL TECLADO a los editores del calendario y del horario. Todo lo demás funciona sin él.
+Opcional. Hace funcionar los botones de música de INTELIGENCIA, añade ESCRIBIR CON EL TECLADO a los editores del calendario y del horario, y abre los accesos a programas de APPS. Todo lo demás funciona sin él.
 En este PC, abre github.com/CalebFrums/yorha-terminal en tu navegador.
 Haz clic en «Download YoRHaHelper.zip» arriba de la página y descomprímelo en una carpeta que vayas a conservar, como Documentos.
 En esa carpeta, haz doble clic en Install-YoRHaHelper.cmd. Si Windows pregunta, elige Ejecutar (o Más información y luego Ejecutar de todas formas). Se inicia ya y con Windows.
 Vuelve aquí y pulsa ACTIVAR. Antes, un aviso explica lo que hace.
 Pulsa VINCULAR, haz clic en el cuadro que abre YoRHa Helper y escribe el código de seis dígitos que aparece aquí.
-El estado de arriba cambia a CONECTADO y los botones de música de INTELIGENCIA funcionan.
+El estado de arriba cambia a CONECTADO. Los botones de música de INTELIGENCIA funcionan y APPS puede abrir tus accesos.
 CÓDIGO DE VINCULACIÓN
 VINCULAR
 PARA QUITARLO: DOBLE CLIC EN UNINSTALL-YORHAHELPER.CMD Y BORRA LA CARPETA // SOLO HABLA CON ESTE PC, NO GUARDA REGISTROS Y NUNCA SE CONECTA A INTERNET
@@ -147,8 +155,8 @@ Wallpaper Engine debe permitir la entrada del ratón para que la central y los l
 GLORIA A LA HUMANIDAD
 YORHA HELPER // AVISO
 YoRHa Helper es un programa pequeño y opcional de la página de GitHub de este fondo (github.com/CalebFrums/yorha-terminal, carpeta helper). Lo descargas e inicias tú; el fondo no puede instalar nada.
-Con este interruptor encendido, el fondo habla con él solo en este PC (127.0.0.1) para dos cosas: pulsar las teclas multimedia de Windows cuando haces clic en anterior, reproducir/pausa o siguiente en INTELIGENCIA, y abrir un cuadro de texto cuando eliges ESCRIBIR CON EL TECLADO.
-Privacidad: no se envía nada a internet ni al autor. El helper no guarda registros, y el único archivo que escribe contiene su clave de vinculación. Solo lee lo que escribes en su propio cuadro de texto y solo obedece a un fondo que hayas vinculado. Tu calendario y tu horario se quedan en este PC.
+Con este interruptor encendido, el fondo habla con él solo en este PC (127.0.0.1) para tres cosas: pulsar las teclas multimedia de Windows cuando haces clic en anterior, reproducir/pausa o siguiente en INTELIGENCIA, abrir un cuadro de texto cuando eliges ESCRIBIR CON EL TECLADO, y abrir los accesos a programas que elegiste en APPS.
+Privacidad: no se envía nada a internet ni al autor. El helper no guarda registros; los únicos archivos que escribe contienen su clave de vinculación y tu lista de accesos. Solo lee lo que escribes en su propio cuadro de texto, solo abre programas que elegiste en su propia ventana y solo obedece a un fondo que hayas vinculado. Tu calendario y tu horario se quedan en este PC.
 Con el interruptor apagado, el fondo nunca contacta con el helper. Puedes volver a apagarlo aquí cuando quieras.
 Los pasos de instalación están en SISTEMA > YORHA HELPER.
 CANCELAR
@@ -161,6 +169,20 @@ Gloria a la humanidad
 
 ## ui.terminal
 {n} DÍA|{n} DÍAS
+INICIALIZANDO SISTEMA
+OK
+COMPROBACIÓN DE MEMORIA
+SEÑAL DE LA CAJA NEGRA
+ESTABLE
+CONSTANTES VITALES
+CARGANDO DATOS DEL MAPA
+SENSOR DE AUDIO
+ENLACE CON EL POD
+ESTABLECIDO
+CONECTADO
+PARÁMETROS EMOCIONALES
+INHIBIDOS
+SISTEMAS DE COMBATE
 Gloria a la humanidad.
 Hm.
 Sistemas nominales.
@@ -177,6 +199,7 @@ REGISTRO VISUAL
 BAHÍA DE MANTENIMIENTO
 EJERCICIOS DE INTRUSIÓN
 CAMPO DE LÁGRIMAS LUNARES
+ACCESOS A PROGRAMAS
 DIAGNÓSTICO DE LA UNIDAD
 DOMINGO
 LUNES
@@ -245,6 +268,8 @@ SEÑAL ENVIADA // PISTA ANTERIOR
 SEÑAL ENVIADA // REPRODUCIR / PAUSA
 YORHA HELPER ESTÁ APAGADO // INSTALACIÓN E INTERRUPTOR EN SISTEMA > YORHA HELPER
 YORHA HELPER PERDIDO // ¿SIGUE EN MARCHA YORHA HELPER?
+CALENDARIO
+HORARIO SEMANAL
 HELPER APAGADO
 HELPER DESCONECTADO
 HELPER DESACTUALIZADO
@@ -259,6 +284,29 @@ ESTADO // {s}
 APAGAR
 ESTA COPIA ESTÁ DESACTUALIZADA // VUELVE A DESCARGAR YORHAHELPER.ZIP Y EJECUTA INSTALL-YORHAHELPER.CMD
 PULSA VINCULAR PARA CONECTAR ESTE FONDO
+APPS NECESITA YORHA HELPER 4 // VUELVE A DESCARGAR YORHAHELPER.ZIP (SISTEMA > YORHA HELPER)
+ESPERA UN MOMENTO Y VUELVE A INTENTARLO
+LA LISTA ESTÁ LLENA // QUITA PRIMERO UN ACCESO
+ELIGE UN PROGRAMA EN LA VENTANA DE YORHA HELPER
+YA ESTÁ EN LA LISTA
+ACCESO AÑADIDO
+Acceso añadido a APPS.
+NO SE ELIGIÓ NADA
+ARCHIVO NO ENCONTRADO // EDITAR PARA QUITARLO
+ABRIENDO // {name}
+Solicitud de programa enviada: {name}.
+DEMASIADOS A LA VEZ // ESPERA UN MOMENTO
+WINDOWS NO PUDO ABRIRLO
+NO SE GUARDÓ // INTÉNTALO DE NUEVO
+QUITADO DE LA LISTA // EL PROGRAMA EN SÍ NO SE TOCA
+AÚN NO HAY ACCESOS // AÑÁDELOS EN APPS
+{n} MÁS EN APPS
+HAZ CLIC EN UN ACCESO PARA ABRIRLO
+CARGANDO
+{n} / {max} ACCESOS
+AÚN NO HAY ACCESOS // PULSA AÑADIR ACCESO
+NO ENCONTRADO
+EDITAR
 {n} FPS
 LÍMITE {n}
 SIMULADO
@@ -320,9 +368,7 @@ CONFIGURACIÓN DE LA UNIDAD
 OPERACIONES
 Progreso de la hora, el día, la semana, el mes y el año en curso.
 Tu propia lista. Haz clic en una orden para marcarla como completada. Se reinicia cada día.
-CALENDARIO
 Eventos y recordatorios. Haz clic en un día para abrirlo; NUEVA ENTRADA añade uno. Las alertas aparecen sobre el panel de la central, con un aviso sonoro.
-HORARIO SEMANAL
 Tu semana de un vistazo. Haz clic en un hueco libre para añadir una actividad, o en una actividad para cambiarla.
 TEMPORIZADOR
 Una operación cronometrada para trabajar concentrado. El Pod avisa cuando termina, incluso desde la central.
@@ -357,12 +403,18 @@ VIENTO
 Cursor: tu movimiento crea ráfagas. Calma: aire quieto. Tormenta: un vendaval constante.
 VACIAR CAMPO
 Dejar que todas las flores se marchiten y empezar de nuevo.
+ACCESOS
+Haz clic en un acceso para abrirlo. AÑADIR ACCESO te deja elegir un programa en una ventana de YoRHa Helper.
+CÓMO FUNCIONA
+Lo que YoRHa Helper hace con tus accesos y lo que nunca hace.
 DIAGNÓSTICO
 Estado de la unidad, pantalla e historial de señal.
 AJUSTES RÁPIDOS
 Cambia el aspecto y el idioma desde el escritorio. Se guarda en este PC.
 YORHA HELPER
 Botones de música y escritura con el teclado real, opcionales: pasos de instalación, estado e interruptor.
+REINICIAR
+Reproduce ahora la pantalla de arranque. Elige cuándo aparece al iniciar en AJUSTES RÁPIDOS // PANTALLA DE ARRANQUE.
 ACERCA DE
 Información de la terminal.
 CURSOR
@@ -427,7 +479,6 @@ Orden quitada: {order}.
 SIN ÓRDENES ASIGNADAS
 COMPLETADA
 PENDIENTE
-EDITAR
 {weekday}  {day} {month}
 RACHA: {days}
 Todas las órdenes diarias completadas. Racha: {days}. Gloria a la humanidad.
@@ -589,6 +640,14 @@ AUTO (SEGÚN LA HORA)
 DISEÑO
 MENÚ A LA IZQUIERDA
 MENÚ A LA DERECHA
+PANTALLA DE ARRANQUE
+EN CADA ARRANQUE
+PRIMER ARRANQUE DEL DÍA
+DURACIÓN DEL ARRANQUE
+CORTO
+NORMAL
+LARGO
+{n} S
 PERSONAJE EN EL ESCRITORIO
 SÍ
 REGISTRO DEL POD
@@ -608,7 +667,6 @@ SENSIBILIDAD DE AUDIO
 AMPLIFICAR AUDIO BAJO
 PARTÍCULAS
 POCAS
-NORMAL
 MUCHAS
 LÍNEAS Y GRANO
 EFECTO DE FALLO
@@ -622,6 +680,12 @@ NUNCA
 PROPIO
 USAR AJUSTES DE WALLPAPER ENGINE
 Ajustes rápidos borrados. Propiedades de Wallpaper Engine restauradas.
+{n} ENCONTRADOS
+TODOS LOS SISTEMAS NOMINALES
+SECUENCIA DE ARRANQUE
+UNIDAD {u} // EN LÍNEA
+ARRANQUE DEL SISTEMA
+HAZ CLIC PARA SALTAR
 
 ## ui.games
 Ejercicio de intercepción terminado. Puntos {score}, oleada {wave}, precisión {acc}%.
@@ -772,6 +836,8 @@ Dormir antes de medianoche
 EDITAR ENTRADA
 EDITAR ACTIVIDAD
 EDITAR ORDEN
+EDITAR ACCESO
+QUITAR DE LA LISTA
 hoy
 Calendario: {title}, {when}.
 Horario: {title} a las {when}.
@@ -817,7 +883,7 @@ La hora de fin debe ser distinta de la de inicio.
 Entrada del calendario guardada: {title}.
 Actividad guardada: {title}.
 Entrada borrada: {title}.
-Escribe en la ventana que se abrió y pulsa Intro.
+Haz clic en la ventana que se abrió, escribe allí y pulsa Intro.
 YoRHa Helper está apagado. Instalación e interruptor: SISTEMA > YORHA HELPER.
 YoRHa Helper no está en marcha. Pasos: SISTEMA > YORHA HELPER.
 YoRHa Helper aún no está vinculado. Pulsa VINCULAR en SISTEMA > YORHA HELPER.
@@ -1263,6 +1329,10 @@ Report: Terminal de entrenamiento en línea. El Pod 153 está mirando. Probablem
 ## pod.events.place.garden
 Report: Llegada al campo. El suelo es apto para lágrimas lunares.
 Report: El campo está tranquilo. Fase lunar: {moon}.
+
+## pod.events.place.apps
+Report: Accesos a programas listados. Esta unidad no puede abrirlos por sí misma. YoRHa Helper sí.
+Report: Bahía de lanzamiento abierta. Propuesta: elige un programa y vuelve a la misión.
 
 ## pod.events.place.system
 Report: Acceso a la configuración concedido. Por favor, no borres a esta unidad.

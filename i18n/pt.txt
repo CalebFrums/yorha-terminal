@@ -14,6 +14,7 @@ ARQUIVO
 UNIDADE
 HACKING
 JARDIM
+APPS
 SISTEMA
 AGENDA
 ENTRAR
@@ -125,18 +126,25 @@ ACESSÓRIOS
 BRECHA // MELHORES PARTIDAS
 INTERCEPTAÇÃO // MELHORES PARTIDAS
 TRAVA LÓGICA // MAIS RÁPIDAS
+ADICIONAR ATALHO
+VERIFICAR DE NOVO
+CLIQUE EM UM ATALHO PARA ABRI-LO // EDITAR PARA RENOMEAR, MOVER OU REMOVER // ADICIONAR ATALHO ABRE UMA JANELA DO YORHA HELPER ONDE VOCÊ ESCOLHE O PROGRAMA
+APPS // COMO FUNCIONA
+Um papel de parede não consegue iniciar programas sozinho. APPS pede ao YoRHa Helper, versão 4 ou mais nova, que os abra para você. Os passos de instalação estão em SISTEMA > YORHA HELPER.
+Você adiciona cada atalho em uma janela do próprio YoRHa Helper: um programa, um atalho da área de trabalho ou do menu Iniciar (jogos também) ou qualquer arquivo. O helper guarda a lista neste PC.
+O papel de parede só pede ao helper que abra um item dessa lista. Ele nunca envia um nome de arquivo ou um comando, então nenhuma página da web consegue fazer o helper iniciar algo que você não escolheu.
+EDITAR renomeia, move ou remove um atalho. Uninstall-YoRHaHelper.cmd apaga a lista inteira.
 REGISTROS DE PERSONAGENS
 SALVO NESTE PC // ALTERAR A MESMA PROPRIEDADE NO WALLPAPER ENGINE SUBSTITUI ISTO
 YORHA HELPER // INSTALAÇÃO
-VERIFICAR DE NOVO
 LIGAR
-Opcional. Ele faz funcionar os botões de música em INTELIGÊNCIA e adiciona DIGITAR NO TECLADO DO PC aos editores do calendário e da agenda. Todo o resto funciona sem ele.
+Opcional. Ele faz funcionar os botões de música em INTELIGÊNCIA, adiciona DIGITAR NO TECLADO DO PC aos editores do calendário e da agenda e abre os atalhos de programas em APPS. Todo o resto funciona sem ele.
 Neste PC, abra github.com/CalebFrums/yorha-terminal no navegador.
 Clique em "Download YoRHaHelper.zip" no topo da página e extraia o arquivo em uma pasta que você vai manter, como Documentos.
 Nessa pasta, clique duas vezes em Install-YoRHaHelper.cmd. Se o Windows perguntar, escolha Executar (ou Mais informações e depois Executar assim mesmo). Ele inicia agora e junto com o Windows.
 Volte aqui e pressione LIGAR. Antes, um aviso explica o que ele faz.
 Pressione PAREAR, clique na caixa que o YoRHa Helper abrir e digite o código de seis dígitos mostrado aqui.
-O status acima muda para ONLINE e os botões de música em INTELIGÊNCIA funcionam.
+O status acima muda para ONLINE. Os botões de música em INTELIGÊNCIA funcionam, e APPS pode abrir seus atalhos.
 CÓDIGO DE PAREAMENTO
 PAREAR
 PARA REMOVER: CLIQUE DUAS VEZES EM UNINSTALL-YORHAHELPER.CMD E APAGUE A PASTA // ELE SÓ FALA COM ESTE PC, NÃO GUARDA REGISTROS E NUNCA ACESSA A INTERNET
@@ -147,8 +155,8 @@ O Wallpaper Engine precisa permitir a entrada do mouse para que a central e os l
 GLÓRIA À HUMANIDADE
 YORHA HELPER // AVISO
 O YoRHa Helper é um programa pequeno e opcional da página do GitHub deste papel de parede (github.com/CalebFrums/yorha-terminal, pasta helper). Você mesmo baixa e inicia; o papel de parede não consegue instalar nada.
-Com este botão ligado, o papel de parede fala com ele só neste PC (127.0.0.1), para duas coisas: pressionar as teclas de mídia do Windows quando você clica em anterior, tocar/pausar ou próxima em INTELIGÊNCIA, e abrir uma caixa de texto quando você escolhe DIGITAR NO TECLADO DO PC.
-Privacidade: nada é enviado para a internet nem para o autor. O helper não guarda registros, e o único arquivo que ele grava contém a chave de pareamento. Ele só lê o que você digita na própria caixa de texto dele e só obedece a um papel de parede que você pareou. Seu calendário e sua agenda ficam neste PC.
+Com este botão ligado, o papel de parede fala com ele só neste PC (127.0.0.1), para três coisas: pressionar as teclas de mídia do Windows quando você clica em anterior, tocar/pausar ou próxima em INTELIGÊNCIA, abrir uma caixa de texto quando você escolhe DIGITAR NO TECLADO DO PC, e abrir os atalhos de programas que você escolheu em APPS.
+Privacidade: nada é enviado para a internet nem para o autor. O helper não guarda registros; os únicos arquivos que ele grava contêm a chave de pareamento e sua lista de atalhos. Ele só lê o que você digita na própria caixa de texto dele, só abre programas que você escolheu na própria janela dele e só obedece a um papel de parede que você pareou. Seu calendário e sua agenda ficam neste PC.
 Com o botão desligado, o papel de parede nunca entra em contato com o helper. Você pode desligá-lo aqui a qualquer momento.
 Os passos de instalação estão em SISTEMA > YORHA HELPER.
 CANCELAR
@@ -161,6 +169,20 @@ Glória à humanidade
 
 ## ui.terminal
 {n} DIA|{n} DIAS
+INICIALIZANDO SISTEMA
+OK
+VERIFICAÇÃO DE MEMÓRIA
+SINAL DA CAIXA-PRETA
+ESTÁVEL
+SINAIS VITAIS
+CARREGANDO DADOS DO MAPA
+SENSOR DE ÁUDIO
+LINK COM O POD
+ESTABELECIDO
+CONECTADO
+PARÂMETROS EMOCIONAIS
+SUPRIMIDOS
+SISTEMAS DE COMBATE
 Glória à humanidade.
 Hm.
 Sistemas nominais.
@@ -177,6 +199,7 @@ REGISTRO VISUAL
 BAIA DE MANUTENÇÃO
 EXERCÍCIOS DE INTRUSÃO
 CAMPO DE LÁGRIMAS LUNARES
+ATALHOS DE PROGRAMAS
 DIAGNÓSTICO DA UNIDADE
 DOMINGO
 SEGUNDA-FEIRA
@@ -245,6 +268,8 @@ SINAL ENVIADO // FAIXA ANTERIOR
 SINAL ENVIADO // TOCAR / PAUSAR
 O YORHA HELPER ESTÁ DESLIGADO // INSTALAÇÃO E BOTÃO EM SISTEMA > YORHA HELPER
 YORHA HELPER PERDIDO // O YORHA HELPER AINDA ESTÁ RODANDO?
+CALENDÁRIO
+AGENDA SEMANAL
 HELPER DESLIGADO
 HELPER OFFLINE
 HELPER DESATUALIZADO
@@ -259,6 +284,29 @@ STATUS // {s}
 DESLIGAR
 ESTA CÓPIA ESTÁ DESATUALIZADA // BAIXE O YORHAHELPER.ZIP DE NOVO E EXECUTE O INSTALL-YORHAHELPER.CMD
 PRESSIONE PAREAR PARA CONECTAR ESTE PAPEL DE PAREDE
+APPS PRECISA DO YORHA HELPER 4 // BAIXE O YORHAHELPER.ZIP DE NOVO (SISTEMA > YORHA HELPER)
+ESPERE UM MOMENTO E TENTE DE NOVO
+A LISTA ESTÁ CHEIA // REMOVA UM ATALHO PRIMEIRO
+ESCOLHA UM PROGRAMA NA JANELA DO YORHA HELPER
+JÁ ESTÁ NA LISTA
+ATALHO ADICIONADO
+Atalho adicionado a APPS.
+NADA ESCOLHIDO
+ARQUIVO NÃO ENCONTRADO // EDITAR PARA REMOVÊ-LO
+ABRINDO // {name}
+Pedido de programa enviado: {name}.
+MUITOS DE UMA VEZ // ESPERE UM MOMENTO
+O WINDOWS NÃO CONSEGUIU ABRI-LO
+NÃO SALVO // TENTE DE NOVO
+REMOVIDO DA LISTA // O PROGRAMA EM SI NÃO É ALTERADO
+NENHUM ATALHO AINDA // ADICIONE EM APPS
+MAIS {n} EM APPS
+CLIQUE EM UM ATALHO PARA ABRI-LO
+CARREGANDO
+{n} / {max} ATALHOS
+NENHUM ATALHO AINDA // CLIQUE EM ADICIONAR ATALHO
+NÃO ENCONTRADO
+EDITAR
 {n} FPS
 LIMITE {n}
 SIMULADO
@@ -320,9 +368,7 @@ CONFIGURAÇÃO DA UNIDADE
 OPERAÇÕES
 Progresso da hora, do dia, da semana, do mês e do ano atuais.
 Sua própria lista. Clique em uma ordem para marcá-la como concluída. Reinicia todo dia.
-CALENDÁRIO
 Eventos e lembretes. Clique em um dia para abri-lo; NOVA ENTRADA adiciona um. Os alertas aparecem acima do painel da central, com um aviso sonoro.
-AGENDA SEMANAL
 Sua semana num relance. Clique em um horário livre para adicionar uma atividade, ou em uma atividade para alterá-la.
 TIMER DE FOCO
 Uma operação cronometrada para trabalho focado. O Pod avisa quando termina, mesmo da central.
@@ -357,12 +403,18 @@ VENTO
 Cursor: seu movimento cria rajadas. Calmo: ar parado. Tempestade: ventania constante.
 LIMPAR CAMPO
 Deixar todas as flores murcharem e recomeçar.
+ATALHOS
+Clique em um atalho para abri-lo. ADICIONAR ATALHO deixa você escolher um programa em uma janela do YoRHa Helper.
+COMO FUNCIONA
+O que o YoRHa Helper faz com seus atalhos e o que ele nunca faz.
 DIAGNÓSTICO
 Estado da unidade, tela e histórico do sinal.
 AJUSTES RÁPIDOS
 Mude a aparência e o idioma pela área de trabalho. Salvo neste PC.
 YORHA HELPER
 Botões de música e digitação no teclado real, opcionais: passos de instalação, status e botão liga/desliga.
+REINICIAR
+Reproduz agora a tela de inicialização. Escolha quando ela aparece ao iniciar em AJUSTES RÁPIDOS // TELA DE INICIALIZAÇÃO.
 SOBRE
 Informações do terminal.
 CURSOR
@@ -427,7 +479,6 @@ Ordens diárias restauradas das propriedades do papel de parede.
 NENHUMA ORDEM ATRIBUÍDA
 CONCLUÍDA
 PENDENTE
-EDITAR
 {weekday}  {day} {month}
 SEQUÊNCIA: {days}
 Todas as ordens diárias concluídas. Sequência: {days}. Glória à humanidade.
@@ -589,6 +640,14 @@ AUTO (PELO HORÁRIO)
 LAYOUT
 MENU À ESQUERDA
 MENU À DIREITA
+TELA DE INICIALIZAÇÃO
+A CADA INICIALIZAÇÃO
+PRIMEIRA INICIALIZAÇÃO DO DIA
+DURAÇÃO DA INICIALIZAÇÃO
+CURTO
+NORMAL
+LONGO
+{n} S
 PERSONAGEM NA ÁREA DE TRABALHO
 LIGADO
 REGISTRO DO POD
@@ -608,7 +667,6 @@ SENSIBILIDADE DO ÁUDIO
 AMPLIFICAR ÁUDIO BAIXO
 PARTÍCULAS
 POUCAS
-NORMAL
 MUITAS
 SCANLINES E GRANULAÇÃO
 EFEITO DE FALHA
@@ -622,6 +680,12 @@ NUNCA
 PERSONALIZADO
 USAR AJUSTES DO WALLPAPER ENGINE
 Ajustes rápidos apagados. Propriedades do Wallpaper Engine restauradas.
+{n} ENCONTRADOS
+TODOS OS SISTEMAS NOMINAIS
+SEQUÊNCIA DE INICIALIZAÇÃO
+UNIDADE {u} // ONLINE
+INICIALIZAÇÃO DO SISTEMA
+CLIQUE PARA PULAR
 
 ## ui.games
 Exercício de interceptação encerrado. Pontos {score}, onda {wave}, precisão {acc}%.
@@ -772,6 +836,8 @@ Dormir antes da meia-noite
 EDITAR ENTRADA
 EDITAR ATIVIDADE
 EDITAR ORDEM
+EDITAR ATALHO
+REMOVER DA LISTA
 hoje
 Calendário: {title}, {when}.
 Agenda: {title} às {when}.
@@ -817,7 +883,7 @@ O horário de fim deve ser diferente do início.
 Entrada do calendário salva: {title}.
 Atividade salva: {title}.
 Entrada excluída: {title}.
-Digite na janela que abriu e pressione Enter.
+Clique na janela que abriu, digite nela e pressione Enter.
 O YoRHa Helper está desligado. Instalação e botão: SISTEMA > YORHA HELPER.
 O YoRHa Helper não está rodando. Passos: SISTEMA > YORHA HELPER.
 O YoRHa Helper ainda não está pareado. Pressione PAREAR em SISTEMA > YORHA HELPER.
@@ -1263,6 +1329,10 @@ Report: Terminal de treino online. O Pod 153 está assistindo. Provavelmente.
 ## pod.events.place.garden
 Report: Chegada ao campo. O solo é adequado para lágrimas lunares.
 Report: O campo está quieto. Fase da lua: {moon}.
+
+## pod.events.place.apps
+Report: Atalhos de programas listados. Esta unidade não consegue abri-los sozinha. O YoRHa Helper consegue.
+Report: Baía de lançamento aberta. Proposta: escolha um programa e depois volte à missão.
 
 ## pod.events.place.system
 Report: Acesso à configuração concedido. Por favor, não apague esta unidade.

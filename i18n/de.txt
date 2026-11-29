@@ -14,6 +14,7 @@ ARCHIV
 EINHEIT
 HACKING
 GARTEN
+APPS
 SYSTEM
 TERMINE
 BETRETEN
@@ -125,18 +126,25 @@ ACCESSOIRES
 DURCHBRUCH // BESTE LÄUFE
 ABFANGEN // BESTE LÄUFE
 LOGIKSCHLOSS // SCHNELLSTE
+VERKNÜPFUNG HINZUFÜGEN
+ERNEUT PRÜFEN
+KLICKE EINE VERKNÜPFUNG, UM SIE ZU ÖFFNEN // BEARBEITEN ZUM UMBENENNEN, VERSCHIEBEN ODER ENTFERNEN // VERKNÜPFUNG HINZUFÜGEN ÖFFNET EIN FENSTER VON YORHA HELPER, IN DEM DU DAS PROGRAMM WÄHLST
+APPS // SO FUNKTIONIERT ES
+Ein Hintergrund kann von sich aus keine Programme starten. APPS bittet YoRHa Helper (ab Version 4), sie für dich zu öffnen. Die Einrichtung steht unter SYSTEM > YORHA HELPER.
+Jede Verknüpfung fügst du in einem Fenster von YoRHa Helper selbst hinzu: ein Programm, eine Verknüpfung vom Desktop oder aus dem Startmenü (auch Spiele) oder eine beliebige Datei. Der Helper speichert die Liste auf diesem PC.
+Der Hintergrund bittet den Helper nur, einen Eintrag aus dieser Liste zu öffnen. Er sendet nie einen Dateinamen oder einen Befehl, daher kann keine Webseite den Helper etwas starten lassen, das du nicht gewählt hast.
+BEARBEITEN benennt eine Verknüpfung um, verschiebt oder entfernt sie. Uninstall-YoRHaHelper.cmd löscht die ganze Liste.
 CHARAKTERE
 AUF DIESEM PC GESPEICHERT // DIESELBE EIGENSCHAFT IN WALLPAPER ENGINE ZU ÄNDERN ERSETZT ES
 YORHA HELPER // EINRICHTUNG
-ERNEUT PRÜFEN
 EINSCHALTEN
-Optional. Er macht die Musiktasten in INFOS funktionsfähig und ergänzt MIT PC-TASTATUR TIPPEN in den Editoren für Kalender und Wochenplan. Alles andere funktioniert auch ohne ihn.
+Optional. Er macht die Musiktasten in INFOS funktionsfähig, ergänzt MIT PC-TASTATUR TIPPEN in den Editoren für Kalender und Wochenplan und öffnet Programmverknüpfungen in APPS. Alles andere funktioniert auch ohne ihn.
 Öffne auf diesem PC github.com/CalebFrums/yorha-terminal im Webbrowser.
 Klicke oben auf der Seite auf „Download YoRHaHelper.zip" und entpacke die Datei in einen Ordner, den du behältst, z. B. Dokumente.
 Doppelklicke in diesem Ordner auf Install-YoRHaHelper.cmd. Falls Windows fragt, wähle Ausführen (oder Weitere Informationen, dann Trotzdem ausführen). Er startet sofort und mit Windows.
 Komm hierher zurück und drücke EINSCHALTEN. Vorher erklärt ein Hinweis, was er tut.
 Drücke KOPPELN, klicke in das Fenster, das YoRHa Helper öffnet, und tippe den hier gezeigten sechsstelligen Code.
-Der Status oben wechselt auf ONLINE, und die Musiktasten in INFOS funktionieren.
+Der Status oben wechselt auf ONLINE. Die Musiktasten in INFOS funktionieren, und APPS kann deine Verknüpfungen öffnen.
 KOPPLUNGSCODE
 KOPPELN
 ENTFERNEN: UNINSTALL-YORHAHELPER.CMD DOPPELKLICKEN, DANN DEN ORDNER LÖSCHEN // ER SPRICHT NUR MIT DIESEM PC, FÜHRT KEIN PROTOKOLL UND GEHT NIE INS INTERNET
@@ -147,8 +155,8 @@ In Wallpaper Engine muss Mauseingabe erlaubt sein, damit Zentrale und Orte reagi
 RUHM DER MENSCHHEIT
 YORHA HELPER // HINWEIS
 YoRHa Helper ist ein kleines, optionales Programm von der GitHub-Seite dieses Hintergrunds (github.com/CalebFrums/yorha-terminal, Ordner helper). Du lädst es selbst herunter und startest es selbst; der Hintergrund kann nichts installieren.
-Ist dieser Schalter an, spricht der Hintergrund nur auf diesem PC (127.0.0.1) mit ihm, und zwar für zwei Dinge: Er drückt die Windows-Medientasten, wenn du in INFOS auf Zurück, Wiedergabe/Pause oder Weiter klickst, und er öffnet ein Textfeld, wenn du MIT PC-TASTATUR TIPPEN wählst.
-Datenschutz: Nichts wird ins Internet oder an den Autor gesendet. Der Helper führt kein Protokoll, und die einzige Datei, die er schreibt, enthält seinen Kopplungsschlüssel. Er liest nur, was du in sein eigenes Textfeld tippst, und gehorcht nur einem Hintergrund, den du mit ihm gekoppelt hast. Kalender und Wochenplan bleiben auf diesem PC.
+Ist dieser Schalter an, spricht der Hintergrund nur auf diesem PC (127.0.0.1) mit ihm, und zwar für drei Dinge: Er drückt die Windows-Medientasten, wenn du in INFOS auf Zurück, Wiedergabe/Pause oder Weiter klickst, er öffnet ein Textfeld, wenn du MIT PC-TASTATUR TIPPEN wählst, und er öffnet die Programmverknüpfungen, die du in APPS gewählt hast.
+Datenschutz: Nichts wird ins Internet oder an den Autor gesendet. Der Helper führt kein Protokoll; die einzigen Dateien, die er schreibt, enthalten seinen Kopplungsschlüssel und deine Liste von Verknüpfungen. Er liest nur, was du in sein eigenes Textfeld tippst, öffnet nur Programme, die du in seinem eigenen Fenster gewählt hast, und gehorcht nur einem Hintergrund, den du mit ihm gekoppelt hast. Kalender und Wochenplan bleiben auf diesem PC.
 Ist der Schalter aus, nimmt der Hintergrund nie Kontakt mit dem Helper auf. Du kannst ihn hier jederzeit wieder ausschalten.
 Die Einrichtungsschritte stehen unter SYSTEM > YORHA HELPER.
 ABBRECHEN
@@ -161,6 +169,20 @@ Ruhm der Menschheit
 
 ## ui.terminal
 {n} TAG|{n} TAGE
+SYSTEM WIRD INITIALISIERT
+OK
+SPEICHERPRÜFUNG
+BLACKBOX-SIGNAL
+STABIL
+VITALWERTE
+KARTENDATEN WERDEN GELADEN
+AUDIOSENSOR
+POD-VERBINDUNG
+HERGESTELLT
+VERBUNDEN
+EMOTIONSPARAMETER
+UNTERDRÜCKT
+KAMPFSYSTEME
 Ruhm der Menschheit.
 Hm.
 Systeme normal.
@@ -177,6 +199,7 @@ BILDAUFZEICHNUNG
 WARTUNGSBUCHT
 EINDRINGÜBUNGEN
 MONDTRÄNENFELD
+PROGRAMMVERKNÜPFUNGEN
 EINHEITENDIAGNOSE
 SONNTAG
 MONTAG
@@ -245,6 +268,8 @@ SIGNAL GESENDET // VORHERIGER TITEL
 SIGNAL GESENDET // WIEDERGABE / PAUSE
 YORHA HELPER IST AUS // EINRICHTUNG UND SCHALTER UNTER SYSTEM > YORHA HELPER
 YORHA HELPER GETRENNT // LÄUFT YORHA HELPER NOCH?
+KALENDER
+WOCHENPLAN
 HELPER AUS
 HELPER OFFLINE
 HELPER VERALTET
@@ -259,6 +284,29 @@ STATUS // {s}
 AUSSCHALTEN
 DIESE KOPIE IST VERALTET // YORHAHELPER.ZIP NEU HERUNTERLADEN, DANN INSTALL-YORHAHELPER.CMD AUSFÜHREN
 KOPPELN DRÜCKEN, UM DIESEN HINTERGRUND ZU VERBINDEN
+APPS BRAUCHT YORHA HELPER 4 // YORHAHELPER.ZIP NEU HERUNTERLADEN (SYSTEM > YORHA HELPER)
+KURZ WARTEN, DANN ERNEUT VERSUCHEN
+DIE LISTE IST VOLL // ENTFERNE ZUERST EINE VERKNÜPFUNG
+WÄHLE IM FENSTER VON YORHA HELPER EIN PROGRAMM
+SCHON IN DER LISTE
+VERKNÜPFUNG HINZUGEFÜGT
+Verknüpfung zu APPS hinzugefügt.
+NICHTS GEWÄHLT
+DATEI NICHT GEFUNDEN // MIT BEARBEITEN ENTFERNEN
+WIRD GEÖFFNET // {name}
+Programmanfrage gesendet: {name}.
+ZU VIELE AUF EINMAL // KURZ WARTEN
+WINDOWS KONNTE ES NICHT ÖFFNEN
+NICHT GESPEICHERT // ERNEUT VERSUCHEN
+AUS DER LISTE ENTFERNT // DAS PROGRAMM SELBST BLEIBT UNBERÜHRT
+NOCH KEINE VERKNÜPFUNGEN // IN APPS HINZUFÜGEN
+{n} WEITERE IN APPS
+KLICKE EINE VERKNÜPFUNG, UM SIE ZU ÖFFNEN
+WIRD GELADEN
+{n} / {max} VERKNÜPFUNGEN
+NOCH KEINE VERKNÜPFUNGEN // DRÜCKE VERKNÜPFUNG HINZUFÜGEN
+DATEI FEHLT
+BEARBEITEN
 {n} FPS
 LIMIT {n}
 SIMULIERT
@@ -320,9 +368,7 @@ EINHEITENKONFIGURATION
 OPERATIONEN
 Fortschritt der aktuellen Stunde, des Tages, der Woche, des Monats und des Jahres.
 Deine eigene Checkliste. Klicke einen Befehl an, um ihn abzuhaken. Wird täglich zurückgesetzt.
-KALENDER
 Termine und Erinnerungen. Einen Tag anklicken, um ihn zu öffnen; NEUER EINTRAG fügt einen hinzu. Alarme erscheinen mit Signalton über dem Panel der Zentrale.
-WOCHENPLAN
 Deine Woche auf einen Blick. Einen freien Platz anklicken, um eine Aktivität hinzuzufügen, oder eine Aktivität, um sie zu ändern.
 FOKUS-TIMER
 Eine zeitlich begrenzte Operation für konzentriertes Arbeiten. Der Pod meldet das Ende, auch in der Zentrale.
@@ -357,12 +403,18 @@ WIND
 Cursor: deine Bewegung erzeugt Böen. Ruhig: stille Luft. Sturm: ständiger Wind.
 FELD LEEREN
 Alle Blumen welken lassen und neu beginnen.
+VERKNÜPFUNGEN
+Klicke eine Verknüpfung, um sie zu öffnen. Mit VERKNÜPFUNG HINZUFÜGEN wählst du ein Programm in einem Fenster von YoRHa Helper.
+SO FUNKTIONIERT ES
+Was YoRHa Helper mit deinen Verknüpfungen macht und was er nie tut.
 DIAGNOSE
 Einheitenstatus, Anzeige und Signalverlauf.
 SCHNELLEINSTELLUNGEN
 Aussehen und Sprache direkt am Desktop ändern. Auf diesem PC gespeichert.
 YORHA HELPER
 Optionale Musiktasten und Tippen mit der echten Tastatur: Einrichtung, Status und Ein/Aus-Schalter.
+NEUSTART
+Den Boot-Bildschirm jetzt abspielen. Wann er beim Start läuft, legst du unter SCHNELLEINSTELLUNGEN // BOOT-BILDSCHIRM fest.
 INFO
 Terminalinformationen.
 CURSOR
@@ -427,7 +479,6 @@ Tagesbefehle aus den Hintergrund-Eigenschaften wiederhergestellt.
 KEINE BEFEHLE ZUGEWIESEN
 ERLEDIGT
 OFFEN
-BEARBEITEN
 {weekday}  {day}. {month}
 SERIE: {days}
 Alle Tagesbefehle erledigt. Serie: {days}. Ruhm der Menschheit.
@@ -589,6 +640,14 @@ AUTO (NACH UHRZEIT)
 LAYOUT
 MENÜ LINKS
 MENÜ RECHTS
+BOOT-BILDSCHIRM
+BEI JEDEM START
+ERSTER START DES TAGES
+BOOT-DAUER
+KURZ
+NORMAL
+LANG
+{n} S
 DESKTOP-CHARAKTER
 AN
 POD-PROTOKOLL
@@ -608,7 +667,6 @@ AUDIO-EMPFINDLICHKEIT
 LEISES AUDIO VERSTÄRKEN
 PARTIKEL
 WENIG
-NORMAL
 VIEL
 SCANLINES UND KÖRNUNG
 GLITCH-EFFEKT
@@ -622,6 +680,12 @@ NIE
 EIGENE
 WALLPAPER-ENGINE-EINSTELLUNGEN
 Schnelleinstellungen gelöscht. Wallpaper-Engine-Eigenschaften wiederhergestellt.
+{n} GEFUNDEN
+ALLE SYSTEME NORMAL
+BOOTSEQUENZ
+EINHEIT {u} // ONLINE
+SYSTEMSTART
+ZUM ÜBERSPRINGEN KLICKEN
 
 ## ui.games
 Abfangübung beendet. Punkte {score}, Welle {wave}, Trefferquote {acc} %.
@@ -772,6 +836,8 @@ Vor Mitternacht schlafen gehen
 EINTRAG BEARBEITEN
 AKTIVITÄT BEARBEITEN
 BEFEHL BEARBEITEN
+VERKNÜPFUNG BEARBEITEN
+AUS LISTE ENTFERNEN
 heute
 Kalender: {title}, {when}.
 Wochenplan: {title} um {when}.
@@ -817,7 +883,7 @@ Das Ende muss sich vom Beginn unterscheiden.
 Kalendereintrag gespeichert: {title}.
 Aktivität gespeichert: {title}.
 Eintrag gelöscht: {title}.
-Im geöffneten Fenster tippen, dann Enter drücken.
+Klicke in das geöffnete Fenster, tippe dort und drücke dann Enter.
 YoRHa Helper ist aus. Einrichtung und Schalter: SYSTEM > YORHA HELPER.
 YoRHa Helper läuft nicht. Einrichtung: SYSTEM > YORHA HELPER.
 YoRHa Helper ist noch nicht gekoppelt. Drücke KOPPELN unter SYSTEM > YORHA HELPER.
@@ -1263,6 +1329,10 @@ Report: Übungsterminal online. Pod 153 sieht zu. Vermutlich.
 ## pod.events.place.garden
 Report: Am Feld angekommen. Bodenbedingungen geeignet für Mondtränen.
 Report: Das Feld ist still. Mondphase: {moon}.
+
+## pod.events.place.apps
+Report: Programmverknüpfungen aufgelistet. Diese Einheit kann sie nicht selbst öffnen. YoRHa Helper kann es.
+Report: Startbucht geöffnet. Vorschlag: Wähle ein Programm und kehre dann zur Mission zurück.
 
 ## pod.events.place.system
 Report: Konfigurationszugriff gewährt. Bitte lösche diese Einheit nicht.
