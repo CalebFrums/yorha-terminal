@@ -296,9 +296,16 @@
       return out.sort((a, b) => a.at - b.at);
     }
 
+    // Interface sounds (sfx.js through main.js); without them the chime below plays as it always did.
+    const sfx = (slot, opts) => (api.sfx ? api.sfx(slot, opts) : false);
+
     let actx = null;
     function chime() {
       if (!cfg.calSound) return;
+      if (api.sfx) {
+        sfx('notify', { alert: true }); // the alert sound of the chosen set, under ALERT CHIME
+        return;
+      }
       try {
         actx = actx || new (window.AudioContext || window.webkitAudioContext)();
         if (actx.state === 'suspended') actx.resume();
@@ -1216,6 +1223,7 @@
     $('kb').addEventListener('pointerdown', (e) => {
       const k = e.target.closest('.key');
       if (!k || k.classList.contains('blank') || k.classList.contains('off') || e.button !== 0) return;
+      sfx('key');
       k.classList.add('down');
       setTimeout(() => k.classList.remove('down'), 120);
       keyOp(k);
@@ -1343,6 +1351,7 @@
 
     function openEditor(kind, rec, day, preset) {
       const lang = I18N.code;
+      if (!ed.open) sfx('popup');
       ed.open = true;
       ed.kind = kind;
       ed.rec = rec;

@@ -142,6 +142,10 @@ O papel de parede só pede ao helper que abra um item dessa lista. Ele nunca env
 EDITAR renomeia, move ou remove um atalho. Uninstall-YoRHaHelper.cmd apaga a lista inteira.
 REGISTROS DE PERSONAGENS
 SALVO NESTE PC // ALTERAR A MESMA PROPRIEDADE NO WALLPAPER ENGINE SUBSTITUI ISTO
+INTERFACE
+CLIQUE EM UM SOM PARA OUVIR
+SEUS SONS: ESCOLHA UMA PASTA DE SONS NAS PROPRIEDADES DO PAPEL DE PAREDE E DÊ A CADA ARQUIVO O NOME DE UM SOM ACIMA, COMO CURSOR.OGG OU HKSHOT.WAV // OGG, WAV E MP3 FUNCIONAM
+LUGARES OCULTOS SAEM DO MENU DA CENTRAL E DA BARRA DE ABAS // SEUS ALERTAS E LINKS CONTINUAM FUNCIONANDO // SISTEMA SEMPRE FICA
 YORHA HELPER // INSTALAÇÃO
 LIGAR
 Opcional. Ele faz funcionar os botões de música em INTELIGÊNCIA, adiciona DIGITAR NO TECLADO DO PC aos editores do calendário e da agenda e abre os atalhos de programas em APPS. Todo o resto funciona sem ele.
@@ -419,6 +423,10 @@ DIAGNÓSTICO
 Estado da unidade, tela e histórico do sinal.
 AJUSTES RÁPIDOS
 Mude a aparência e o idioma pela área de trabalho. Salvo neste PC.
+SOM
+Sons da interface e do hacking: ligados ou não, o conjunto de sons, o volume e um teste para cada som.
+ITENS DO MENU
+Escolha quais lugares o menu da central e a barra de abas mostram. Lugares ocultos continuam funcionando.
 YORHA HELPER
 Botões de música e digitação no teclado real, opcionais: passos de instalação, status e botão liga/desliga.
 REINICIAR
@@ -704,6 +712,57 @@ NUNCA
 PERSONALIZADO
 USAR AJUSTES DO WALLPAPER ENGINE
 Ajustes rápidos apagados. Propriedades do Wallpaper Engine restauradas.
+Passar sobre um item do menu, uma aba ou um dia do calendário.
+Trocar de lugar pela barra de abas.
+Clicar em um botão, ajuste, registro ou item de submenu.
+Implantar um personagem, DEFINIR COMO UNIDADE, salvar, abrir um atalho.
+Cancelar, adiar, mais tarde, excluir, desmarcar uma ordem.
+Abrir um lugar a partir da central.
+CENTRAL: voltar à área de trabalho.
+Algo que não pode ser feito agora.
+O primeiro clique de uma ação de dois cliques.
+Teclas do teclado na tela.
+Um editor ou aviso se abre.
+Um editor ou aviso fechado sem salvar.
+Alertas do calendário e da agenda. Segue SOM DE ALERTA, mesmo com os sons da interface desligados.
+Uma proposta de bem-estar do Pod.
+Uma ordem diária concluída.
+Nível de vínculo sobe em UNIDADE.
+Um acessório desbloqueado.
+Um item de reparo usado em UNIDADE.
+Oferecer cavalinha à sua unidade.
+A tela de inicialização desliza e revela a central.
+Cada linha da tela de inicialização.
+Um exercício de hacking começa.
+Uma nova onda de INTERCEPTAÇÃO ou fase de BRECHA.
+Seus disparos.
+Um disparo acerta um alvo que resiste.
+Pulso da BRECHA, suporte do Pod na INTERCEPTAÇÃO.
+Fogo inimigo na BRECHA.
+Você é atingido, ou um pacote chega ao núcleo.
+Um inimigo, torreta ou nó de escudo destruído.
+Um bloco da BRECHA destruído.
+Um escudo cai, ou sua barreira absorve um golpe.
+Um núcleo da BRECHA destruído.
+Uma caixa de suporte do Pod ou um patch da BRECHA.
+BRECHA CONCLUÍDA, ou uma onda de INTERCEPTAÇÃO superada.
+Um exercício perdido.
+Os últimos dez segundos de uma BRECHA.
+Uma peça da TRAVA LÓGICA girada.
+Um terminal da TRAVA LÓGICA energizado.
+Uma TRAVA LÓGICA liberada.
+NIER
+ORIGINAL
+SEU ARQUIVO
+VOLUME
+SONS DA INTERFACE
+CONJUNTO DE SONS
+SEM CONJUNTO NIER
+PASTA DE SONS
+{n} ARQUIVO EM USO|{n} ARQUIVOS EM USO
+NÃO DEFINIDA
+SEMPRE VISÍVEL
+MOSTRAR TUDO
 {n} ENCONTRADOS
 TODOS OS SISTEMAS NOMINAIS
 SEQUÊNCIA DE INICIALIZAÇÃO

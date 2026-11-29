@@ -116,7 +116,7 @@
           <aside id="cal-card">
             <div class="cc-head"><span class="cc-icon"><svg viewBox="0 0 24 24"><path d="M12 2.5a6 6 0 0 0-6 6v4.2L4 16.5h16l-2-3.8V8.5a6 6 0 0 0-6-6zM9.5 18.5a2.5 2.5 0 0 0 5 0z" fill="currentColor"/></svg></span><span class="cc-kind" id="cc-kind"></span><span class="cc-more" id="cc-more"></span></div>
             <div class="cc-main"><span class="cc-title" id="cc-title"></span><span class="cc-rel" id="cc-rel"></span></div>
-            <div class="cc-foot"><span class="cc-when" id="cc-when"></span><span class="btn" id="cc-ok"></span><span class="btn ghost" id="cc-snooze"></span></div>
+            <div class="cc-foot"><span class="cc-when" id="cc-when"></span><span class="btn" id="cc-ok"></span><span class="btn ghost" id="cc-snooze" data-sfx="back"></span></div>
           </aside>
         </div>
         <div class="panel-head"><span class="sq"></span><span id="panel-title">MAP</span><span class="panel-sub" id="panel-sub"></span><span class="enter-btn" id="enter-btn">ENTER<span class="chev"></span></span></div>
@@ -290,7 +290,7 @@
           <div class="wc-title" id="wc-title"></div>
           <div class="wc-text" id="wc-text"></div>
           <div class="wc-hint" id="wc-hint"></div>
-          <div class="wc-foot"><span class="wc-count" id="wc-count"></span><span class="btn" id="wc-done">DONE</span><span class="btn ghost" id="wc-later">LATER</span></div>
+          <div class="wc-foot"><span class="wc-count" id="wc-count"></span><span class="btn" id="wc-done">DONE</span><span class="btn ghost" id="wc-later" data-sfx="back">LATER</span></div>
         </aside>
         <aside id="hub-stats">
           <div class="pod-head"><span class="sq"></span>HARDWARE // MONITOR<span class="pod-state" id="hs-state">READING</span></div>
@@ -356,7 +356,7 @@
                 <div class="chips" id="timer-chips">
                   <span data-min="5">5</span><span data-min="15">15</span><span data-min="25">25</span><span data-min="45">45</span><span data-min="60">60</span><span data-min="90">90</span>
                 </div>
-                <div class="btn-row"><span class="btn" id="timer-go">START</span><span class="btn" id="timer-reset">RESET</span></div>
+                <div class="btn-row"><span class="btn" id="timer-go" data-sfx="confirm">START</span><span class="btn" id="timer-reset" data-sfx="back">RESET</span></div>
                 <div class="kv"><span class="k">COMPLETED TODAY</span><span class="v" id="timer-today">0</span></div>
                 <div class="kv"><span class="k">FOCUS TIME TODAY</span><span class="v" id="timer-total">0 MIN</span></div>
                 <div class="note">THE TIMER KEEPS RUNNING IN THE HUB // SEE THE TOP BAR</div>
@@ -576,6 +576,18 @@
             <div class="note">SAVED ON THIS PC // CHANGING THE SAME PROPERTY IN WALLPAPER ENGINE REPLACES IT</div>
           </div>
 
+          <div class="pview" id="pv-system-sound">
+            <div class="settings snd-set" id="snd-settings"></div>
+            <div class="snd-head"><span class="btn ghost on" id="snd-g-ui" data-sfx="tab">INTERFACE</span><span class="btn ghost" id="snd-g-hk" data-sfx="tab">HACKING</span><span class="snd-desc" id="snd-desc">CLICK A SOUND TO HEAR IT</span></div>
+            <div class="snd-grid" id="snd-grid"></div>
+            <div class="note">YOUR OWN SOUNDS: CHOOSE A SOUND FOLDER IN THE WALLPAPER PROPERTIES AND NAME EACH FILE AFTER A SOUND ABOVE, SUCH AS CURSOR.OGG OR HKSHOT.WAV // OGG, WAV AND MP3 WORK</div>
+          </div>
+
+          <div class="pview" id="pv-system-menu">
+            <div class="settings" id="menu-settings"></div>
+            <div class="note">HIDDEN PLACES LEAVE THE HUB MENU AND THE TAB BAR // THEIR ALERTS AND LINKS STILL WORK // SYSTEM ALWAYS STAYS</div>
+          </div>
+
           <div class="pview" id="pv-system-helper">
             <div class="orders-head hp-top"><span>YORHA HELPER // SETUP</span><span class="hp-state" id="hp-state">--</span><span class="cal-gap"></span><span class="btn ghost" id="hp-check">CHECK AGAIN</span><span class="btn" id="hp-switch">SWITCH ON</span></div>
             <p class="hp-intro">Optional. It adds working music buttons in INTEL, TYPE ON PC KEYBOARD in the calendar and schedule editors, and program shortcuts in APPS. Everything else works without it.</p>
@@ -611,7 +623,7 @@
               <p>With the switch off, the wallpaper never contacts the helper. You can switch it off again here at any time.</p>
               <p>Setup steps are in SYSTEM &gt; YORHA HELPER.</p>
             </div>
-            <div class="ed-foot"><span class="btn" id="hn-on">SWITCH ON</span><span class="btn ghost" id="hn-cancel">CANCEL</span></div>
+            <div class="ed-foot"><span class="btn" id="hn-on" data-sfx="confirm">SWITCH ON</span><span class="btn ghost" id="hn-cancel" data-sfx="popclose">CANCEL</span></div>
           </div>
 
           <!-- Entry editor for the calendar and the weekly schedule, with an on-screen keyboard -->
@@ -627,7 +639,7 @@
             </div>
             <div class="kb" id="kb"></div>
             <div class="ed-rows" id="ed-rows"></div>
-            <div class="ed-foot"><span class="btn" id="ed-save">SAVE</span><span class="btn ghost" id="ed-cancel">CANCEL</span><span class="ed-gap"></span><span class="btn ghost" id="ed-del">DELETE</span></div>
+            <div class="ed-foot"><span class="btn" id="ed-save" data-sfx="confirm">SAVE</span><span class="btn ghost" id="ed-cancel" data-sfx="popclose">CANCEL</span><span class="ed-gap"></span><span class="btn ghost" id="ed-del" data-sfx="back">DELETE</span></div>
           </div>
 
         </main>
@@ -656,6 +668,8 @@
   <script src="games.js"></script>
   <script src="breach3d.js"></script>
   <script src="planner.js"></script>
+  <script src="nier-sounds.js"></script>
+  <script src="sfx.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

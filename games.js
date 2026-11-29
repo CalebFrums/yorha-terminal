@@ -98,7 +98,10 @@
       g.bannerT = dur || 1.6;
     }
 
+    const sfx = (slot) => { if (api.sfx) api.sfx(slot); };
+
     function start() {
+      sfx('hkstart');
       g.mode = 'play';
       g.enemies = [];
       g.parts = [];
@@ -126,6 +129,7 @@
       g.waveHurt = false;
       g.waveT = 0;
       g.waveDone = false;
+      if (g.wave > 1) sfx('hkspawn');
       banner(T('WAVE {w}', { w: pad(g.wave) }));
     }
 
@@ -171,6 +175,7 @@
     }
 
     function hurt(dmg, e) {
+      sfx('hkdamage');
       g.hp = Math.max(0, g.hp - dmg);
       g.combo = 0;
       g.waveHurt = true;
@@ -181,6 +186,7 @@
     }
 
     function gameOver() {
+      sfx('hkfail');
       g.mode = 'over';
       g.overAt = performance.now();
       const run = { score: g.score, wave: g.wave, acc: g.shots ? g.hits / g.shots : 0, at: Date.now() };
@@ -198,8 +204,11 @@
     function fire(p) {
       const bx = (p.x - g.cx) / g.S, by = (p.y - g.cy) / g.S;
       g.shots++;
+      sfx('hkshot');
       const c = g.crate;
       if (c && Math.hypot(bx - c.x, by - c.y) < c.size) {
+        sfx('hkpower');
+        sfx('hkpulse');
         g.crate = null;
         g.hits++;
         g.hp = Math.min(MAX_HP, g.hp + 1);
@@ -228,8 +237,10 @@
       best.hitT = 0.15;
       if (best.hp <= 0) {
         g.enemies.splice(g.enemies.indexOf(best), 1);
+        sfx('hkdestroy');
         kill(best);
       } else {
+        sfx('hkhit');
         burst(best.x, best.y, 4, false);
       }
     }
@@ -246,6 +257,7 @@
       } else if (!g.enemies.length) {
         if (!g.waveDone) { // a flag, not waveT === 0: a frame with dt 0 would pay the bonus twice
           g.waveDone = true;
+          sfx('hkclear');
           const bonus = 50 * g.wave + (g.waveHurt ? 0 : 100);
           g.score += bonus;
           banner(g.waveHurt ? T('WAVE CLEARED  +{n}', { n: bonus }) : T('PERFECT WAVE  +{n}', { n: bonus }));
@@ -290,6 +302,7 @@
           const e = g.enemies[j];
           if (Math.hypot(e.x, e.y) < r.r) {
             g.enemies.splice(j, 1);
+            sfx('hkdestroy');
             kill(e, true);
           }
         }
@@ -704,24 +717,42 @@
       L.hover = -1;
       L.hot = '';
     });
+    const sfx = (slot) => { if (api.sfx) api.sfx(slot); };
+    // Terminals (tiles with one link) that have power: a turn that adds one sounds the terminal coming on.
+    const litEnds = () => {
+      let n = 0;
+      for (let i = 0; i < L.cells.length; i++) if (bits(L.cells[i]) === 1 && L.powered && L.powered[i]) n++;
+      return n;
+    };
+
     canvas.addEventListener('pointerdown', (e) => {
       if (!L.visible || e.button > 0 || !L.cells.length) return;
       const p = pointerPos(canvas, e);
       if (hitButton(L.buttons, p)) {
+        sfx('hkstart');
         generate();
         return;
       }
       if (L.won) {
-        if (performance.now() - L.wonAt > 600) generate();
+        if (performance.now() - L.wonAt > 600) {
+          sfx('hkstart');
+          generate();
+        }
         return;
       }
       const i = cellAt(p);
       if (i < 0) return;
+      const lit = litEnds();
       L.rot[i] = (L.rot[i] + 1) % 4;
       L.anim[i] = -90;
       L.moves++;
       if (!L.started) L.started = performance.now();
-      if (computePower()) win();
+      if (computePower()) {
+        sfx('hksolved');
+        win();
+      } else {
+        sfx(litEnds() > lit ? 'hkpowered' : 'hkrotate');
+      }
     });
 
     function drawTile(i, x, y, cs, col, k, t) {

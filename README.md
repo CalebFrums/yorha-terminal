@@ -22,11 +22,13 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 | **HACKING** | BREACH, a 3D intrusion drill built on three.js. Also INTERCEPT, LOGIC LOCK and your records |
 | **GARDEN** | Plant Lunar Tears and stir the wind with the cursor |
 | **APPS** | Shortcuts to your programs, game shortcuts and files: click one to open it (needs [YoRHa Helper](#yorha-helper-optional)) |
-| **SYSTEM** | Diagnostics, quick settings you can change from the desktop, YoRHa Helper setup and REBOOT |
+| **SYSTEM** | Diagnostics, quick settings you can change from the desktop, SOUND, MENU ENTRIES (hide places you do not use), YoRHa Helper setup and REBOOT |
 
 ## Features
 
 - A boot screen: on start the terminal types out a YoRHa system check, then shows YoRHa // UNIT ONLINE and slides away to the hub. It plays on every start, on the first start of the day, or never; its length (2 to 15 s) and its lines are yours to set (`{unit}`, `{time}`, `{days}`, `{records}` and `{audio}` show live values). Click to skip; SYSTEM > REBOOT plays it again
+- Sounds for the menus, the Pod windows, UNIT, the boot screen and the three hacking drills (39 in all). SYSTEM > SOUND switches them on or off, picks the set, sets the volume and plays each one. The Workshop version ships NieR:Automata's own menu and hacking sounds; this repo has only the original set (synthesized in `sfx.js`), and `tools/nier_sounds.mjs` makes the NieR set from your own copy of the game (below). Any sound can also come from your own file: point **Sound folder** at a folder and name each file after a sound (`cursor.ogg`, `hkshot.wav`)
+- MENU ENTRIES: hide the places you do not use from the hub menu and the tab bar. Hidden places keep working (their alerts and links), and SYSTEM always stays
 - A live clock and date in the YoRHa menu style
 - An audio visualizer and floating particles, with scanlines and glitches. A sensitivity setting and an auto-boost make quiet music show up too
 - A Pod log with about 210 lines that react to the time, the music and what you do (try petting the Pod: move in slow circles over its log)
@@ -91,10 +93,24 @@ The demo runs the same files Wallpaper Engine does, but in a browser. Some parts
 #place=quests&sub=calendar   (also sub=schedule)
 #audiogain=300&audioauto=false
 #layout=right&uiscale=110
+#place=system&sub=sound      (also sub=menu for MENU ENTRIES)
+#sounds=false                interface sounds off (soundset=original, soundvolume=30)
+#soundfiles=https://example.com/cursor.ogg|https://example.com/select.wav
 #charfiles=https://example.com/a.png|https://example.com/b.png
 ```
 
-This repo does not include character images. The Workshop version includes a character set, and you can set **Character folder** to your own PNG renders. The file name becomes the on-screen name, so `01 - 2B - YoRHa No.2 Type B.png` shows 2B with that subtitle. Tall transparent PNGs (600 px or more) stand on the desktop. Other images appear only in ARCHIVE.
+Browsers start audio only after the first click on the page, so the demo is silent until then.
+
+**The NieR:Automata sound set.** It is not in this repo. To make it from the game installed on your PC (it needs [vgmstream](https://github.com/vgmstream/vgmstream/releases)'s `vgmstream-cli.exe` and [ffmpeg](https://ffmpeg.org/)):
+
+```
+node tools/nier_sounds.mjs --game "C:\...\steamapps\common\NieRAutomata" --vgmstream vgmstream-cli.exe --ffmpeg ffmpeg.exe
+node tools/install.mjs
+```
+
+It reads `core.bnk` (in `data/data002.cpk` > `core/core.dat`) and `plffff.bnk` (in `data/data006.cpk` > `pl/plffff.dat`), finds the sound each menu and hacking event plays (event names from `NieRAutomata.exe`, Wwise FNV-1 hashes) and writes `NieRSounds/<sound>.ogg`; `install.mjs` then packs them into `nier-sounds.js`. `--all <folder>` also writes every named event, to audition alternatives.
+
+This repo does not include character images or the NieR sounds. The Workshop version includes a character set, and you can set **Character folder** to your own PNG renders. The file name becomes the on-screen name, so `01 - 2B - YoRHa No.2 Type B.png` shows 2B with that subtitle. Tall transparent PNGs (600 px or more) stand on the desktop. Other images appear only in ARCHIVE.
 
 ## Running it locally
 
@@ -113,11 +129,12 @@ To use it in Wallpaper Engine, subscribe on the Workshop. Or open the editor, cr
 | `index.html`, `style.css`, `main.js` | The terminal, its panels, places and settings |
 | `games.js`, `breach3d.js` | HACKING drills (BREACH uses `vendor/three.min.js`, MIT) |
 | `planner.js` | CALENDAR, WEEKLY SCHEDULE, alerts, the desktop agenda and the on-screen keyboard |
+| `sfx.js`, `nier-sounds.js` | The sound engine with the original sounds; `nier-sounds.js` is empty here (the NieR set, made by `tools/nier_sounds.mjs`) |
 | `helper/` | YoRHa Helper: music buttons, real-keyboard typing, program shortcuts and PC stats (optional, runs on your PC only) |
 | `podlines.js` | The Pod's dialogue banks |
 | `i18n.js`, `i18n/*.txt`, `lang/*.js` | Translations. Edit `i18n/<code>.txt`, then run `node tools/build_i18n.mjs` |
 | `project.json` | Wallpaper Engine project and its properties |
-| `tools/` | Dev helpers: translation build, the preview GIF capture, the BREACH test page |
+| `tools/` | Dev helpers: translation build, the NieR sound extractor, the preview GIF capture, the BREACH test page |
 
 ## Credits
 

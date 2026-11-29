@@ -21,8 +21,27 @@ const js = '/* YoRHa Terminal -- character set shipped in ' + FOLDER + '/, gener
 fs.writeFileSync(path.join(ROOT, 'bundled.js'), js);
 console.log('[OK] bundled.js: ' + files.length + ' files');
 
+// nier-sounds.js: the NieR:Automata menu sounds (NieRSounds/<slot>.ogg, made by tools/nier_sounds.mjs from
+// the game on this PC) as base64, so the wallpaper decodes them without fetching files (file:// pages
+// may not fetch). The GitHub copy gets an empty one (tools/sync-github.mjs).
+const SOUND_DIR = path.join(ROOT, 'NieRSounds');
+const sounds = {};
+if (fs.existsSync(SOUND_DIR)) {
+  for (const f of fs.readdirSync(SOUND_DIR).sort()) {
+    const m = /^([a-z]+)\.ogg$/.exec(f);
+    if (m) sounds[m[1]] = fs.readFileSync(path.join(SOUND_DIR, f)).toString('base64');
+  }
+}
+fs.writeFileSync(path.join(ROOT, 'nier-sounds.js'),
+  '/* YoRHa Terminal -- NieR:Automata menu sounds (Square Enix), taken from the game by tools/nier_sounds.mjs\n' +
+  '   and written here by tools/install.mjs. Do not edit. */\n' +
+  'window.YoRHaNierSounds = { format: "ogg", files: {\n' +
+  Object.keys(sounds).map((k) => ' ' + k + ': "' + sounds[k] + '"').join(',\n') + '\n} };\n');
+console.log('[OK] nier-sounds.js: ' + Object.keys(sounds).length + ' sounds');
+
 if (process.argv.includes('--copy')) {
-  const list = ['index.html', 'style.css', 'i18n.js', 'main.js', 'games.js', 'breach3d.js', 'planner.js', 'pinyin.js', 'podlines.js', 'bundled.js', 'preview.gif',
+  const list = ['index.html', 'style.css', 'i18n.js', 'main.js', 'games.js', 'breach3d.js', 'planner.js', 'pinyin.js', 'podlines.js', 'bundled.js',
+    'sfx.js', 'nier-sounds.js', 'preview.gif',
     'vendor/three.min.js', 'vendor/three.LICENSE.txt'];
   fs.mkdirSync(path.join(DEST, 'lang'), { recursive: true });
   fs.mkdirSync(path.join(DEST, 'vendor'), { recursive: true });

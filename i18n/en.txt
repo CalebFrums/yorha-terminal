@@ -147,6 +147,10 @@ The wallpaper only asks the helper to open an entry from that list. It never sen
 EDIT renames, moves or removes a shortcut. Uninstall-YoRHaHelper.cmd deletes the whole list.
 CHARACTER RECORDS
 SAVED ON THIS PC // CHANGING THE SAME PROPERTY IN WALLPAPER ENGINE REPLACES IT
+INTERFACE
+CLICK A SOUND TO HEAR IT
+YOUR OWN SOUNDS: CHOOSE A SOUND FOLDER IN THE WALLPAPER PROPERTIES AND NAME EACH FILE AFTER A SOUND ABOVE, SUCH AS CURSOR.OGG OR HKSHOT.WAV // OGG, WAV AND MP3 WORK
+HIDDEN PLACES LEAVE THE HUB MENU AND THE TAB BAR // THEIR ALERTS AND LINKS STILL WORK // SYSTEM ALWAYS STAYS
 YORHA HELPER // SETUP
 SWITCH ON
 Optional. It adds working music buttons in INTEL, TYPE ON PC KEYBOARD in the calendar and schedule editors, and program shortcuts in APPS. Everything else works without it.
@@ -424,6 +428,10 @@ DIAGNOSTICS
 Unit status, display and signal history.
 QUICK SETTINGS
 Change the look and language from the desktop. Saved on this PC.
+SOUND
+Interface and hacking sounds: on or off, the sound set, the volume, and a test for every sound.
+MENU ENTRIES
+Choose which places the hub menu and the tab bar show. Hidden places keep working.
 YORHA HELPER
 Optional music buttons and real-keyboard typing: setup steps, status and the on/off switch.
 REBOOT
@@ -709,6 +717,57 @@ NEVER
 CUSTOM
 USE WALLPAPER ENGINE SETTINGS
 Quick settings cleared. Wallpaper Engine properties restored.
+Moving over a menu entry, a tab or a calendar day.
+Switching place with the tab bar.
+Clicking a button, a setting, a record or a sub-menu entry.
+Deploying a character, SET AS UNIT, saving, opening a shortcut.
+Cancel, snooze, later, deleting, unticking an order.
+Opening a place from the hub.
+HUB: back to the desktop.
+Something that cannot be done right now.
+The first click of a two-click action.
+On-screen keyboard keys.
+An editor or a notice opening.
+An editor or a notice closed without saving.
+Calendar and schedule alerts. Follows ALERT CHIME, even with interface sounds off.
+A wellness proposal from the Pod.
+A daily order completed.
+Bond level up in UNIT.
+An accessory unlocked.
+A recovery item used in UNIT.
+Offering your unit a mackerel.
+The boot screen slides away to the hub.
+Each line of the boot screen.
+A hacking drill starts.
+A new INTERCEPT wave or BREACH stage.
+Your shots.
+A shot hits a target that survives.
+BREACH pulse, INTERCEPT Pod support.
+Enemy fire in BREACH.
+You take a hit, or a packet reaches the core.
+An enemy, turret or shield node destroyed.
+A BREACH block destroyed.
+A shield drops, or your barrier absorbs a hit.
+A BREACH core destroyed.
+A Pod support crate or a BREACH patch.
+BREACH COMPLETE, or an INTERCEPT wave cleared.
+A drill lost.
+The last ten seconds of a BREACH.
+A LOGIC LOCK tile turned.
+A LOGIC LOCK terminal powered.
+A LOGIC LOCK released.
+NIER
+ORIGINAL
+YOUR FILE
+VOLUME
+INTERFACE SOUNDS
+SOUND SET
+NIER SET NOT INCLUDED
+SOUND FOLDER
+{n} FILE IN USE|{n} FILES IN USE
+NOT SET
+ALWAYS SHOWN
+SHOW EVERY ENTRY
 {n} FOUND
 ALL SYSTEMS NOMINAL
 BOOT SEQUENCE

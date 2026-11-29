@@ -82,7 +82,10 @@
     hwHub: 'auto', // hub hardware box above the Pod log: 'auto' (desktop character off), 'on', 'off'
     bootMode: 'always', // always | daily | off
     bootLength: 6, // seconds, the slide-away included
-    bootLines: BOOT_LINES.map((l) => l[0] + ': ' + l[1]).join('|')
+    bootLines: BOOT_LINES.map((l) => l[0] + ': ' + l[1]).join('|'),
+    sounds: true, // interface sounds (sfx.js; SYSTEM > SOUND)
+    soundSet: 'nier', // nier (taken from the game, nier-sounds.js) | original (synthesized)
+    soundVolume: 50
   };
   // Shipped defaults. Default text (footer, lines, orders) is shown translated until the user edits it.
   const DEFAULTS = Object.assign({}, cfg);
@@ -147,7 +150,10 @@
     hwhub: 'hwHub',
     bootscreen: 'bootMode',
     bootlength: 'bootLength',
-    bootlines: 'bootLines'
+    bootlines: 'bootLines',
+    sounds: 'sounds',
+    soundset: 'soundSet',
+    soundvolume: 'soundVolume'
   };
 
   const PANELS = ['map', 'quests', 'intel', 'archive', 'unit', 'hacking', 'garden', 'apps', 'system'];
@@ -399,6 +405,53 @@
   // Hub navigation: place '' is the hub; sel is the active sub-menu entry inside a place.
   const nav = { place: '', sel: '', sub: {}, items: [], lastInput: Date.now(), transit: 0 };
 
+  // ---------- interface sounds (sfx.js) ----------
+  // snd(slot) plays one; the slot names and where each plays are listed in SYSTEM > SOUND (SOUND_INFO).
+  const sfx = window.YoRHaSfx ? window.YoRHaSfx() : null;
+  const snd = (slot, opts) => (sfx ? sfx.play(slot, opts) : false);
+  const sndAuto = (slot) => (sfx ? sfx.auto(slot) : false); // stands back when a sound already played for this click
+  const sound = { folder: '', files: [] }; // the 'Sound folder' property and the audio files in it
+
+  function syncSound() {
+    if (!sfx) return;
+    sfx.set({ on: cfg.sounds, alerts: cfg.calSound, set: cfg.soundSet, volume: clamp(cfg.soundVolume, 0, 100) / 100 });
+  }
+
+  function setSoundFiles(list) {
+    const seen = new Set();
+    sound.files = list.filter((p) => {
+      const k = normPath(p);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    if (sfx) sfx.setFiles(sound.files.map(fileUrl));
+    if (nav.place === 'system' && nav.sel === 'sound') renderSound();
+  }
+
+  // Folder changed in the properties; its files arrive through the directory events (as for characters).
+  function onSoundFolder(folder) {
+    folder = folder || '';
+    const prev = sound.folder;
+    sound.folder = folder;
+    if (!folder) setSoundFiles([]);
+    else if (prev && normPath(prev) !== normPath(folder)) {
+      const prefix = normPath(folder).replace(/\/+$/, '') + '/';
+      setSoundFiles(sound.files.filter((p) => normPath(p).startsWith(prefix)));
+    }
+  }
+
+  // Buttons, quick settings, records and chips answer a click with a sound, unless their own handler
+  // already played one (sfx.auto stands back then). data-sfx on an element names its sound, or 'none'.
+  document.addEventListener('click', (e) => {
+    if (!sfx || !e.target || !e.target.closest) return;
+    const t = e.target.closest('[data-sfx], #kb, .cal-cell, .stp-b, .btn, .set-row, .arc-card, .chip, .ord-edit, .cu-row, .ce-row, .sch-blk');
+    if (!t || t.id === 'kb') return; // on-screen keys sound on press (planner.js)
+    const want = t.dataset.sfx || (t.classList.contains('off') ? 'error'
+      : t.classList.contains('cal-cell') || t.classList.contains('stp-b') ? 'cursor' : 'select');
+    if (want !== 'none') sfx.auto(want);
+  });
+
   const hasMediaApi = typeof window.wallpaperRegisterMediaPropertiesListener === 'function';
   const media = { enabled: null, title: '', artist: '', album: '', type: '', state: -1, pos: 0, dur: 0, at: 0 };
 
@@ -485,6 +538,8 @@
     planner.apply();
     syncHelper();
     syncBoot();
+    syncSound();
+    syncMenu();
     b.classList.toggle('layout-right', cfg.layout === 'right');
     b.classList.toggle('no-seconds', !cfg.showSeconds);
     b.classList.toggle('no-menu', !cfg.showMenu);
@@ -595,8 +650,30 @@
 
   // ---------- panels ----------
 
+  // SYSTEM > MENU ENTRIES can take places off the hub menu and the tab bar (saved on this PC). A hidden place
+  // keeps working (its alerts, its links from other places); SYSTEM always stays, since that is where they
+  // come back from.
+  const menuOff = new Set(store.get('menu.hidden', []).filter((p) => PANELS.includes(p) && p !== 'system'));
+  const shownPanels = () => PANELS.filter((p) => !menuOff.has(p));
+
+  function syncMenu() {
+    for (const li of menuItems) li.classList.toggle('menu-off', menuOff.has(li.dataset.panel));
+    for (const li of $('tab-list').children) li.classList.toggle('menu-off', menuOff.has(li.dataset.place));
+    if (state.panel && menuOff.has(state.panel)) setPanel(shownPanels()[0], false);
+    positionCursor();
+  }
+
+  function setMenuEntry(name, shown) {
+    if (name === 'system' || !PANELS.includes(name)) return;
+    if (shown) menuOff.delete(name);
+    else menuOff.add(name);
+    store.set('menu.hidden', PANELS.filter((p) => menuOff.has(p)));
+    syncMenu();
+  }
+
   function setPanel(name, manual) {
     if (!PANELS.includes(name)) name = 'map';
+    if (menuOff.has(name)) name = shownPanels()[0];
     state.lastCycle = Date.now();
     if (manual) state.manualUntil = Date.now() + 60000;
     if (name === state.panel) return;
@@ -625,7 +702,7 @@
   function cycleTick(now) {
     if (cfg.autoCycle <= 0 || !cfg.showMenu || now < state.manualUntil) return;
     if (now - state.lastCycle < cfg.autoCycle * 1000) return;
-    const order = PANELS.filter((p) => (p !== 'archive' || hasArchiveImage()) && (p !== 'apps' || appsCycle()));
+    const order = shownPanels().filter((p) => (p !== 'archive' || hasArchiveImage()) && (p !== 'apps' || appsCycle()));
     const i = order.indexOf(state.panel);
     setPanel(order[(i + 1) % order.length], false);
   }
@@ -645,7 +722,10 @@
 
   // Hover previews a destination in the panel; click (or ENTER) goes there.
   for (const li of menuItems) {
-    li.addEventListener('mouseenter', () => setPanel(li.dataset.panel, true));
+    li.addEventListener('mouseenter', () => {
+      if (li.dataset.panel !== state.panel) snd('cursor');
+      setPanel(li.dataset.panel, true);
+    });
     li.addEventListener('click', () => go(li.dataset.panel));
   }
   $('enter-btn').addEventListener('click', () => go(state.panel));
@@ -1071,6 +1151,7 @@
   // Switching it on from the quick settings first shows what it does and what it never does.
   function helperDisclaimer() {
     const d = $('helper-note');
+    snd('popup');
     d.classList.remove('show');
     void d.offsetWidth;
     d.classList.add('show');
@@ -1273,10 +1354,12 @@
     if (!a || appsBusy() || appsHeld()) return;
     const why = appsProblem();
     if (why) {
+      snd('error');
       appsMsg(T(why), 12000);
       return;
     }
     if (a.missing) {
+      snd('error');
       appsMsg(T('FILE NOT FOUND // EDIT TO REMOVE IT'), 6000);
       return;
     }
@@ -1284,6 +1367,7 @@
     const now = Date.now();
     if (now - appsOpenedAt < 1200) return;
     appsOpenedAt = now;
+    snd('confirm');
     appsMsg(T('OPENING // {name}', { name: a.name }), 3000);
     appsPost('/open', '&id=' + a.id).then((res) => {
       if (res.ok) {
@@ -3157,7 +3241,8 @@
     fpsLimit: () => state.fpsLimit,
     bass: bass,
     unit: unit,
-    say: (kind, text) => say(kind, text)
+    say: (kind, text) => say(kind, text),
+    sfx: (slot) => snd(slot) // the hk* sounds (sfx.js)
   };
   const intercept = games.intercept ? games.intercept($('g-intercept'), gameApi) : null;
   const logic = games.logic ? games.logic($('g-logic'), gameApi) : null;
@@ -3229,6 +3314,8 @@
         return [
           { id: 'diag', label: K('DIAGNOSTICS'), desc: K('Unit status, display and signal history.') },
           { id: 'settings', label: K('QUICK SETTINGS'), desc: K('Change the look and language from the desktop. Saved on this PC.') },
+          { id: 'sound', label: K('SOUND'), desc: K('Interface and hacking sounds: on or off, the sound set, the volume, and a test for every sound.') },
+          { id: 'menu', label: K('MENU ENTRIES'), desc: K('Choose which places the hub menu and the tab bar show. Hidden places keep working.') },
           { id: 'helper', label: K('YORHA HELPER'), desc: K('Optional music buttons and real-keyboard typing: setup steps, status and the on/off switch.') },
           { id: 'reboot', label: K('REBOOT'), desc: K('Play the boot screen now. QUICK SETTINGS // BOOT SCREEN sets when it plays at start-up.'), action: () => bootPlay() },
           { id: 'about', label: K('ABOUT'), desc: K('Terminal information.') }
@@ -3264,6 +3351,7 @@
     const li = document.createElement('li');
     li.dataset.place = name;
     li.textContent = T(PLACES[name].title);
+    li.addEventListener('mouseenter', () => { if (name !== nav.place) snd('cursor'); });
     li.addEventListener('click', () => go(name));
     $('tab-list').appendChild(li);
   }
@@ -3276,6 +3364,7 @@
       if (sub) selectSub(sub);
       return;
     }
+    snd(!name ? 'close' : nav.place ? 'tab' : 'open');
     const tr = $('transit');
     setText($('transit-label'), name ? T('ACCESSING // {place}', { place: T(PLACES[name].title) }) : T('RETURNING // HUB'));
     tr.classList.remove('run');
@@ -3347,15 +3436,19 @@
         li.appendChild(v);
       }
       li.addEventListener('mouseenter', () => {
+        if (it.id !== nav.sel) snd('cursor');
         setText($('side-desc'), T(it.desc || ''));
         if (PLACES[name].hover && !it.action) selectSub(it.id);
       });
       li.addEventListener('click', () => {
         if (!it.action) {
+          snd('select');
           selectSub(it.id);
           return;
         }
         it.action();
+        // Unless the action chose its own sound: two-click actions sound a caution when armed, then confirm.
+        if (!nav.transit) sndAuto(it.armed ? (it.armed() ? 'caution' : 'confirm') : 'select');
         refreshSideValues();
       });
       ul.appendChild(li);
@@ -3841,6 +3934,7 @@
     if (st.items[text]) delete st.items[text];
     else st.items[text] = true;
     store.set('orders.done', st);
+    snd(st.items[text] ? 'order' : 'back');
     if (st.items[text]) {
       const list = orderList();
       if (list.every((t) => st.items[t])) {
@@ -4186,6 +4280,7 @@
     card.classList.remove('show', 'holding');
     void card.offsetWidth;
     card.classList.add('show');
+    snd('proposal');
     act(w.act);
     emote(w.emote);
     if (nav.place === 'quests' && nav.sel === 'wellness') renderWellness(now, true);
@@ -4329,7 +4424,8 @@
     go: go,
     ask: (kind, text, max) => linkAsk(kind, text, max), // real-keyboard typing through YoRHa Helper
     helperOnline: () => linkReady(), // running and paired, so its text box can replace the on-screen keyboard
-    pingHelper: () => linkPing()
+    pingHelper: () => linkPing(),
+    sfx: (slot, opts) => snd(slot, opts)
   });
 
   // ----- INTEL: now playing, audio log, Pod archive -----
@@ -4806,6 +4902,7 @@
   function deployRecord(i) {
     const file = gallery.files[i];
     if (!file) return;
+    snd('confirm');
     gallery.pinned = file;
     store.set('pinned', baseName(file));
     if (file !== gallery.current) {
@@ -5258,6 +5355,7 @@
     U.xp += n;
     const lv = bondLv(U.xp);
     if (lv > lv0) {
+      snd('levelup');
       say('Report', T('Bond with {c} reached level {n}.', { c: unitName(), n: lv }));
       if (isUnit(gallery.current)) {
         act('float');
@@ -5278,6 +5376,7 @@
     U.seen = U.seen.concat(fresh);
     saveUnit();
     if (announce === false && fresh.length > 3) return;
+    if (announce) snd('unlock');
     for (const k of fresh) {
       const what = k.startsWith('a.') ? T(accById(k.slice(2)).name) : '';
       if (what) say('Report', T('Unlocked for {c}: {item}. Equip it in UNIT > WARDROBE.', { c: unitName(), item: what }));
@@ -5289,6 +5388,7 @@
   function unitRepair(itemId) {
     const need = 100 - U.integrity;
     if (need < 2) {
+      snd('error');
       unitNote(T('No repairs needed. Integrity is at {n}%.', { n: Math.round(U.integrity) }));
       return;
     }
@@ -5296,10 +5396,12 @@
     const pick = itemId || kinds.find((id) => U.items[id] > 0 && itemById(id).heal >= need) ||
       kinds.slice().reverse().find((id) => U.items[id] > 0);
     if (!pick || !U.items[pick]) {
+      snd('error');
       unitNote(T('No recovery items. A supply drop arrives every day; wellness proposals and focus operations earn more.'));
       bayReact('shake', 'sweat');
       return;
     }
+    snd('repair');
     U.items[pick]--;
     U.integrity = Math.min(100, U.integrity + itemById(pick).heal);
     gainBond(need > 20 ? 8 : 3);
@@ -5320,6 +5422,7 @@
       unitNote(T('{c} woke up. Energy {n}%.', { c: c, n: Math.round(U.energy) }));
       bayReact('hop', 'surprise');
     } else if (U.energy >= 97) {
+      snd('error');
       unitNote(T('{c} is fully charged and refuses to sleep.', { c: c }));
       bayReact('shake', 'dots');
       return;
@@ -5361,10 +5464,12 @@
   function unitGift() {
     const c = unitName();
     if (!U.items.tear) {
+      snd('error');
       unitNote(T('No Lunar Tears in supply. One is set aside for every 3 flowers planted in the GARDEN, up to 3 a day.'));
       bayReact('shake', 'question');
       return;
     }
+    snd('confirm');
     U.items.tear--;
     U.tears++;
     U.morale = Math.min(100, U.morale + 25);
@@ -5380,6 +5485,7 @@
   // Androids and mackerel do not mix (the game has an ending about it). The Pod will not allow it.
   function unitMackerel() {
     if (!U.items.mackerel) return;
+    snd('warning');
     say('Warning', T('Mackerel is lethal to androids. Gift refused. This unit is keeping it away from {c}.', { c: unitName() }));
     unitNote(T('Mackerel is lethal to androids. Pod 042 refused to hand it over.'));
     bayReact('shake', 'alert');
@@ -5395,6 +5501,7 @@
 
   function assignUnit(file) {
     if (!file) return;
+    snd('confirm');
     const info = parseCharName(file);
     U.name = info.name;
     const outs = unitOutfits();
@@ -5411,6 +5518,7 @@
     const f = unitFile();
     const i = gallery.files.indexOf(f);
     if (i < 0) {
+      snd('error');
       say('Alert', T('No image of {c} in the character archive.', { c: unitName() }));
       return;
     }
@@ -5778,6 +5886,163 @@
     }, 'reset'));
   }
 
+  // ----- SYSTEM > SOUND: switches, the volume bar, and a test for every sound (sfx.js) -----
+  // Sound names stay as they are (cursor, hkshot...): they are also the file names for the Sound folder.
+  const SOUND_INFO = {
+    cursor: K('Moving over a menu entry, a tab or a calendar day.'),
+    tab: K('Switching place with the tab bar.'),
+    select: K('Clicking a button, a setting, a record or a sub-menu entry.'),
+    confirm: K('Deploying a character, SET AS UNIT, saving, opening a shortcut.'),
+    back: K('Cancel, snooze, later, deleting, unticking an order.'),
+    open: K('Opening a place from the hub.'),
+    close: K('HUB: back to the desktop.'),
+    error: K('Something that cannot be done right now.'),
+    caution: K('The first click of a two-click action.'),
+    key: K('On-screen keyboard keys.'),
+    popup: K('An editor or a notice opening.'),
+    popclose: K('An editor or a notice closed without saving.'),
+    notify: K('Calendar and schedule alerts. Follows ALERT CHIME, even with interface sounds off.'),
+    proposal: K('A wellness proposal from the Pod.'),
+    order: K('A daily order completed.'),
+    levelup: K('Bond level up in UNIT.'),
+    unlock: K('An accessory unlocked.'),
+    repair: K('A recovery item used in UNIT.'),
+    warning: K('Offering your unit a mackerel.'),
+    boot: K('The boot screen slides away to the hub.'),
+    bootline: K('Each line of the boot screen.'),
+    hkstart: K('A hacking drill starts.'),
+    hkspawn: K('A new INTERCEPT wave or BREACH stage.'),
+    hkshot: K('Your shots.'),
+    hkhit: K('A shot hits a target that survives.'),
+    hkpulse: K('BREACH pulse, INTERCEPT Pod support.'),
+    hkenemy: K('Enemy fire in BREACH.'),
+    hkdamage: K('You take a hit, or a packet reaches the core.'),
+    hkdestroy: K('An enemy, turret or shield node destroyed.'),
+    hkblock: K('A BREACH block destroyed.'),
+    hkshield: K('A shield drops, or your barrier absorbs a hit.'),
+    hkcore: K('A BREACH core destroyed.'),
+    hkpower: K('A Pod support crate or a BREACH patch.'),
+    hkclear: K('BREACH COMPLETE, or an INTERCEPT wave cleared.'),
+    hkfail: K('A drill lost.'),
+    hkalarm: K('The last ten seconds of a BREACH.'),
+    hkrotate: K('A LOGIC LOCK tile turned.'),
+    hkpowered: K('A LOGIC LOCK terminal powered.'),
+    hksolved: K('A LOGIC LOCK released.')
+  };
+  const SOUND_SRC = { nier: K('NIER'), original: K('ORIGINAL'), file: K('YOUR FILE') };
+  const sndView = { group: 'ui' };
+
+  function setSoundVolume(v) {
+    setOverride('soundVolume', clamp(Math.round(v), 0, 100));
+    snd('select', { test: true }); // hear the new level, even with the interface sounds off
+  }
+
+  // VOLUME: ten steps to click, with - and + for 5% steps.
+  function volumeRow() {
+    const row = settingRow(T('VOLUME'), 'soundVolume' in overrides ? T('CUSTOM') : '', Math.round(clamp(cfg.soundVolume, 0, 100)) + '%', () => {}, 'vol-row');
+    row.dataset.sfx = 'none';
+    const ctl = document.createElement('span');
+    ctl.className = 'vol-ctl';
+    const step = (label, d) => {
+      const b = document.createElement('span');
+      b.className = 'btn ghost vol-b' + (d > 0 ? ' plus' : '');
+      b.textContent = label; // drawn by CSS; the text stays for screen readers
+      b.addEventListener('click', () => setSoundVolume(clamp(cfg.soundVolume, 0, 100) + d));
+      return b;
+    };
+    ctl.appendChild(step('-', -5));
+    const bar = document.createElement('span');
+    bar.className = 'vol-bar';
+    for (let i = 1; i <= 10; i++) {
+      const seg = document.createElement('span');
+      seg.className = 'vol-seg' + (cfg.soundVolume >= i * 10 - 2 ? ' on' : '');
+      seg.addEventListener('click', () => setSoundVolume(i * 10));
+      bar.appendChild(seg);
+    }
+    ctl.appendChild(bar);
+    ctl.appendChild(step('+', 5));
+    row.insertBefore(ctl, row.querySelector('.val'));
+    return row;
+  }
+
+  function renderSound() {
+    const box = $('snd-settings');
+    if (!box) return;
+    box.textContent = '';
+    const tag = (f) => (f in overrides ? T('CUSTOM') : '');
+    const onOff = (v) => T(v ? 'ON' : 'OFF');
+    const nierOk = !!(sfx && sfx.hasNier);
+    box.appendChild(settingRow(T('INTERFACE SOUNDS'), tag('sounds'), onOff(cfg.sounds), () => setOverride('sounds', !cfg.sounds)));
+    box.appendChild(settingRow(T('SOUND SET'), nierOk ? tag('soundSet') : T('NIER SET NOT INCLUDED'),
+      nierOk && cfg.soundSet !== 'original' ? 'NIER:AUTOMATA' : T('ORIGINAL'), () => {
+        if (!nierOk) return;
+        setOverride('soundSet', cfg.soundSet === 'original' ? 'nier' : 'original');
+      }));
+    box.appendChild(volumeRow());
+    box.appendChild(settingRow(T('ALERT CHIME'), tag('calSound'), onOff(cfg.calSound), () => setOverride('calSound', !cfg.calSound)));
+    const used = sfx ? sfx.userCount() : 0;
+    const info = settingRow(T('SOUND FOLDER'), '', used ? TN(used, '{n} FILE IN USE|{n} FILES IN USE') : T('NOT SET'), () => {}, 'info');
+    info.dataset.sfx = 'none';
+    box.appendChild(info);
+
+    $('snd-g-ui').classList.toggle('on', sndView.group === 'ui');
+    $('snd-g-hk').classList.toggle('on', sndView.group === 'hk');
+    const grid = $('snd-grid');
+    grid.textContent = '';
+    for (const s of sfx ? sfx.SLOTS : []) {
+      if ((sndView.group === 'hk') !== s.startsWith('hk')) continue;
+      const c = document.createElement('div');
+      c.className = 'snd-cell';
+      const n = document.createElement('span');
+      n.className = 'nm';
+      n.textContent = s;
+      const src = document.createElement('span');
+      src.className = 'src';
+      src.textContent = T(SOUND_SRC[sfx.source(s)]);
+      c.append(n, src);
+      c.addEventListener('mouseenter', () => setText($('snd-desc'), T(SOUND_INFO[s] || '')));
+      c.addEventListener('click', () => {
+        setText($('snd-desc'), T(SOUND_INFO[s] || ''));
+        snd(s, { test: true });
+        c.classList.remove('hit');
+        void c.offsetWidth;
+        c.classList.add('hit');
+      });
+      grid.appendChild(c);
+    }
+  }
+  for (const [id, group] of [['snd-g-ui', 'ui'], ['snd-g-hk', 'hk']]) {
+    $(id).addEventListener('click', () => {
+      sndView.group = group;
+      renderSound();
+    });
+  }
+  $('snd-grid').addEventListener('mouseleave', () => setText($('snd-desc'), T('CLICK A SOUND TO HEAR IT')));
+
+  // ----- SYSTEM > MENU ENTRIES: which places the hub menu and the tab bar show -----
+  function renderMenuEntries() {
+    const box = $('menu-settings');
+    if (!box) return;
+    box.textContent = '';
+    for (const p of PANELS) {
+      const shown = !menuOff.has(p);
+      const fixed = p === 'system';
+      const row = settingRow(T(PLACES[p].title), '', fixed ? T('ALWAYS SHOWN') : T(shown ? 'SHOWN' : 'HIDDEN'), () => {
+        if (fixed) return;
+        setMenuEntry(p, !shown);
+        renderMenuEntries();
+      }, fixed ? 'fixed' : shown ? '' : 'hidden-entry');
+      if (fixed) row.dataset.sfx = 'error';
+      box.appendChild(row);
+    }
+    box.appendChild(settingRow(T('SHOW EVERY ENTRY'), '', T('RESET'), () => {
+      menuOff.clear();
+      store.set('menu.hidden', []);
+      syncMenu();
+      renderMenuEntries();
+    }, 'reset'));
+  }
+
   hooks.apps = {
     enter() {
       apps.sigPlace = '';
@@ -5807,6 +6072,8 @@
     refresh(now, force) {
       if (nav.sel === 'diag') updateSystem(now, 'ps-');
       else if (nav.sel === 'settings' && force) renderSettings();
+      else if (nav.sel === 'sound' && force) renderSound();
+      else if (nav.sel === 'menu' && force) renderMenuEntries();
       else if (nav.sel === 'helper' && force) renderHelperPage();
     },
     frame() {
@@ -5908,7 +6175,7 @@
     s.className = 's';
     row.append(l, d, s);
     bt.lines.appendChild(row);
-    return { el: row, l: l, d: d, s: s, label: label, result: result, shown: -1, dots: -1, done: false };
+    return { el: row, l: l, d: d, s: s, label: label, result: result, shown: -1, dots: -1, done: false, final: cls === 'final' };
   }
 
   // Cover up and wait for the settings (start-up), or go straight in (SYSTEM > REBOOT).
@@ -6022,6 +6289,7 @@
       boot.t = 0;
       boot.len = BOOT_EXIT;
       bootEl.classList.add('leaving');
+      snd('boot'); // the game's start sound, as the bands slide away to show the hub
       return;
     }
     const u = t / run; // 0..1 through the run
@@ -6040,12 +6308,15 @@
       if (r.shown < 0) {
         r.el.classList.add('on');
         r.el.insertBefore(bt.cur, r.d); // the cursor follows the label being typed
+        snd('bootline');
         // A list taller than the screen keeps its newest lines and fades out the oldest at the top.
         if (!bt.lines.classList.contains('over') && rows[0].el.getBoundingClientRect().top < bt.lines.getBoundingClientRect().top - 1) {
           bt.lines.classList.add('over');
         }
       }
       typeInto(r.l, r.label, span(q, 0, 0.45), r);
+      // The highlighted ALL SYSTEMS NOMINAL line has nothing after it: the cursor goes once it is typed.
+      if (r.final && r.shown >= r.label.length && bt.cur.parentNode === r.el) bt.cur.remove();
       const dots = Math.round(ease(span(q, 0.4, 0.8)) * 100);
       if (dots !== r.dots) {
         r.dots = dots;
@@ -6269,6 +6540,7 @@
   if (location.hash.length > 1) {
     for (const [key, raw] of new URLSearchParams(location.hash.slice(1))) {
       if (key === 'charfiles') previewChars = raw.split('|');
+      if (key === 'soundfiles') setTimeout(() => setSoundFiles(raw.split('|')), 0); // stands in for the sound folder
       if (key === 'place') previewPlace = raw;
       if (key === 'sub') previewSub = raw;
       const field = PROP_MAP[key];
@@ -6330,9 +6602,14 @@
       }
       applyConfig();
       if (props.charfolder) onFolderChange(props.charfolder.value);
+      if (props.soundfolder) onSoundFolder(props.soundfolder.value);
       if (props.startpanel) setPanel(cfg.startPanel, false);
     },
     userDirectoryFilesAddedOrChanged: function (propertyName, changedFiles) {
+      if (propertyName === 'soundfolder' && Array.isArray(changedFiles)) {
+        setSoundFiles(sound.files.concat(changedFiles));
+        return;
+      }
       if (propertyName !== 'charfolder' || !Array.isArray(changedFiles)) return;
       // A file saved again under the same name: its old small copy and figure reading no longer match it.
       const changed = new Set(changedFiles.map(normPath));
@@ -6340,6 +6617,11 @@
       setGalleryFiles(gallery.files.concat(changedFiles));
     },
     userDirectoryFilesRemoved: function (propertyName, removedFiles) {
+      if (propertyName === 'soundfolder' && Array.isArray(removedFiles)) {
+        const out = new Set(removedFiles.map(normPath));
+        setSoundFiles(sound.files.filter((p) => !out.has(normPath(p))));
+        return;
+      }
       if (propertyName !== 'charfolder' || !Array.isArray(removedFiles)) return;
       const gone = new Set(removedFiles.map(normPath));
       setGalleryFiles(gallery.files.filter((p) => !gone.has(normPath(p))));
@@ -6352,6 +6634,7 @@
     },
     setPaused: function (isPaused) {
       state.paused = !!isPaused;
+      if (sfx) sfx.set({ paused: state.paused });
       bootPause(state.paused);
     }
   };

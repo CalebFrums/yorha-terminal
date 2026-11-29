@@ -142,6 +142,10 @@ Le fond d'écran demande seulement au helper d'ouvrir une entrée de cette liste
 MODIFIER renomme, déplace ou retire un raccourci. Uninstall-YoRHaHelper.cmd efface toute la liste.
 FICHES DE PERSONNAGES
 ENREGISTRÉ SUR CE PC // MODIFIER LA MÊME PROPRIÉTÉ DANS WALLPAPER ENGINE LE REMPLACE
+INTERFACE
+CLIQUEZ SUR UN SON POUR L'ÉCOUTER
+VOS SONS : CHOISISSEZ UN DOSSIER DE SONS DANS LES PROPRIÉTÉS DU FOND D'ÉCRAN ET NOMMEZ CHAQUE FICHIER D'APRÈS UN SON CI-DESSUS, COMME CURSOR.OGG OU HKSHOT.WAV // OGG, WAV ET MP3 FONCTIONNENT
+LES LIEUX MASQUÉS QUITTENT LE MENU DU CENTRE ET LA BARRE D'ONGLETS // LEURS ALERTES ET LIENS FONCTIONNENT TOUJOURS // SYSTÈME RESTE TOUJOURS
 YORHA HELPER // INSTALLATION
 ACTIVER
 Facultatif. Il fait fonctionner les boutons de musique de RENSEIGNEMENTS, ajoute TAPER AU CLAVIER DU PC aux éditeurs du calendrier et du planning, et ouvre les raccourcis de programmes dans APPLIS. Tout le reste fonctionne sans lui.
@@ -419,6 +423,10 @@ DIAGNOSTIC
 État de l'unité, affichage et historique du signal.
 RÉGLAGES RAPIDES
 Changez l'apparence et la langue depuis le bureau. Enregistré sur ce PC.
+SON
+Sons de l'interface et du piratage : activés ou non, le jeu de sons, le volume et un test pour chaque son.
+ENTRÉES DU MENU
+Choisissez les lieux affichés par le menu du centre et la barre d'onglets. Les lieux masqués continuent de fonctionner.
 YORHA HELPER
 Boutons de musique et saisie au vrai clavier, en option : étapes d'installation, statut et bouton marche/arrêt.
 REDÉMARRER
@@ -704,6 +712,57 @@ JAMAIS
 PERSO
 UTILISER LES RÉGLAGES DE WALLPAPER ENGINE
 Réglages rapides effacés. Propriétés de Wallpaper Engine restaurées.
+Survoler une entrée de menu, un onglet ou un jour du calendrier.
+Changer de lieu avec la barre d'onglets.
+Cliquer sur un bouton, un réglage, une fiche ou une entrée de sous-menu.
+Déployer un personnage, DÉFINIR COMME UNITÉ, enregistrer, ouvrir un raccourci.
+Annuler, répéter, plus tard, supprimer, décocher un ordre.
+Ouvrir un lieu depuis le centre.
+CENTRE : retour au bureau.
+Une action impossible pour l'instant.
+Le premier clic d'une action en deux clics.
+Touches du clavier à l'écran.
+Un éditeur ou un avis s'ouvre.
+Un éditeur ou un avis fermé sans enregistrer.
+Alertes du calendrier et du planning. Suit CARILLON D'ALERTE, même sons d'interface coupés.
+Une proposition bien-être du Pod.
+Un ordre du jour accompli.
+Niveau de lien en hausse dans UNITÉ.
+Un accessoire débloqué.
+Un objet de réparation utilisé dans UNITÉ.
+Offrir un maquereau à votre unité.
+L'écran de démarrage glisse et dévoile le centre.
+Chaque ligne de l'écran de démarrage.
+Un exercice de piratage commence.
+Une nouvelle vague d'INTERCEPTION ou étape de BRÈCHE.
+Vos tirs.
+Un tir touche une cible qui résiste.
+Impulsion de BRÈCHE, soutien du Pod en INTERCEPTION.
+Tirs ennemis dans BRÈCHE.
+Vous êtes touché, ou un paquet atteint le noyau.
+Un ennemi, une tourelle ou un nœud de bouclier détruit.
+Un bloc de BRÈCHE détruit.
+Un bouclier tombe, ou votre barrière absorbe un coup.
+Un noyau de BRÈCHE détruit.
+Une caisse de soutien du Pod ou un correctif de BRÈCHE.
+BRÈCHE RÉUSSIE, ou une vague d'INTERCEPTION repoussée.
+Un exercice perdu.
+Les dix dernières secondes d'une BRÈCHE.
+Une tuile du VERROU LOGIQUE tournée.
+Un terminal du VERROU LOGIQUE alimenté.
+Un VERROU LOGIQUE ouvert.
+NIER
+ORIGINAL
+VOTRE FICHIER
+VOLUME
+SONS D'INTERFACE
+JEU DE SONS
+JEU NIER ABSENT
+DOSSIER DE SONS
+{n} FICHIER UTILISÉ|{n} FICHIERS UTILISÉS
+NON DÉFINI
+TOUJOURS AFFICHÉ
+TOUT AFFICHER
 {n} TROUVÉES
 TOUS LES SYSTÈMES NOMINAUX
 SÉQUENCE DE DÉMARRAGE

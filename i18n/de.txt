@@ -142,6 +142,10 @@ Der Hintergrund bittet den Helper nur, einen Eintrag aus dieser Liste zu öffnen
 BEARBEITEN benennt eine Verknüpfung um, verschiebt oder entfernt sie. Uninstall-YoRHaHelper.cmd löscht die ganze Liste.
 CHARAKTERE
 AUF DIESEM PC GESPEICHERT // DIESELBE EIGENSCHAFT IN WALLPAPER ENGINE ZU ÄNDERN ERSETZT ES
+OBERFLÄCHE
+AUF EINEN SOUND KLICKEN ZUM ANHÖREN
+EIGENE SOUNDS: IN DEN WALLPAPER-EIGENSCHAFTEN EINEN SOUNDORDNER WÄHLEN UND JEDE DATEI NACH EINEM SOUND OBEN BENENNEN, Z. B. CURSOR.OGG ODER HKSHOT.WAV // OGG, WAV UND MP3 FUNKTIONIEREN
+AUSGEBLENDETE ORTE VERSCHWINDEN AUS DEM MENÜ DER ZENTRALE UND DER TABLEISTE // IHRE ALARME UND LINKS FUNKTIONIEREN WEITER // SYSTEM BLEIBT IMMER
 YORHA HELPER // EINRICHTUNG
 EINSCHALTEN
 Optional. Er macht die Musiktasten in INFOS funktionsfähig, ergänzt MIT PC-TASTATUR TIPPEN in den Editoren für Kalender und Wochenplan und öffnet Programmverknüpfungen in APPS. Alles andere funktioniert auch ohne ihn.
@@ -419,6 +423,10 @@ DIAGNOSE
 Einheitenstatus, Anzeige und Signalverlauf.
 SCHNELLEINSTELLUNGEN
 Aussehen und Sprache direkt am Desktop ändern. Auf diesem PC gespeichert.
+SOUND
+Oberflächen- und Hacking-Sounds: an oder aus, das Soundset, die Lautstärke und ein Test für jeden Sound.
+MENÜEINTRÄGE
+Wählen, welche Orte das Menü der Zentrale und die Tableiste zeigen. Ausgeblendete Orte funktionieren weiter.
 YORHA HELPER
 Optionale Musiktasten und Tippen mit der echten Tastatur: Einrichtung, Status und Ein/Aus-Schalter.
 NEUSTART
@@ -704,6 +712,57 @@ NIE
 EIGENE
 WALLPAPER-ENGINE-EINSTELLUNGEN
 Schnelleinstellungen gelöscht. Wallpaper-Engine-Eigenschaften wiederhergestellt.
+Über einen Menüeintrag, einen Tab oder einen Kalendertag fahren.
+Den Ort über die Tableiste wechseln.
+Klick auf eine Schaltfläche, Einstellung, einen Eintrag oder Untermenüpunkt.
+Charakter einsetzen, ALS EINHEIT, speichern, Verknüpfung öffnen.
+Abbrechen, schlummern, später, löschen, einen Befehl wieder abwählen.
+Einen Ort von der Zentrale aus öffnen.
+ZENTRALE: zurück zum Desktop.
+Etwas, das gerade nicht geht.
+Der erste Klick einer Zwei-Klick-Aktion.
+Tasten der Bildschirmtastatur.
+Ein Editor oder Hinweis öffnet sich.
+Ein Editor oder Hinweis wird ohne Speichern geschlossen.
+Kalender- und Wochenplan-Alarme. Folgt ALARMTON, auch wenn die Oberflächen-Sounds aus sind.
+Ein Wellness-Vorschlag des Pods.
+Ein Tagesbefehl erledigt.
+Bindungsstufe in EINHEIT gestiegen.
+Ein Accessoire freigeschaltet.
+Ein Reparaturgegenstand in EINHEIT benutzt.
+Der Einheit eine Makrele anbieten.
+Der Startbildschirm gleitet weg und zeigt die Zentrale.
+Jede Zeile des Startbildschirms.
+Eine Hacking-Übung beginnt.
+Eine neue ABFANGEN-Welle oder DURCHBRUCH-Stufe.
+Eigene Schüsse.
+Ein Treffer, den das Ziel übersteht.
+DURCHBRUCH-Impuls, Pod-Unterstützung in ABFANGEN.
+Feindliches Feuer in DURCHBRUCH.
+Die Sonde wird getroffen, oder ein Paket erreicht den Kern.
+Gegner, Geschütz oder Schildknoten zerstört.
+Ein DURCHBRUCH-Block zerstört.
+Ein Schild fällt, oder die eigene Barriere fängt einen Treffer ab.
+Ein DURCHBRUCH-Kern zerstört.
+Eine Pod-Versorgungskiste oder ein DURCHBRUCH-Patch.
+DURCHBRUCH ERFOLGREICH, oder eine ABFANGEN-Welle geschafft.
+Eine Übung verloren.
+Die letzten zehn Sekunden eines DURCHBRUCHS.
+Eine LOGIKSCHLOSS-Kachel gedreht.
+Ein LOGIKSCHLOSS-Terminal hat Strom.
+Ein LOGIKSCHLOSS geöffnet.
+NIER
+ORIGINAL
+EIGENE DATEI
+LAUTSTÄRKE
+OBERFLÄCHEN-SOUNDS
+SOUNDSET
+NIER-SET FEHLT
+SOUNDORDNER
+{n} DATEI AKTIV|{n} DATEIEN AKTIV
+NICHT GEWÄHLT
+IMMER SICHTBAR
+ALLE ANZEIGEN
 {n} GEFUNDEN
 ALLE SYSTEME NORMAL
 BOOTSEQUENZ

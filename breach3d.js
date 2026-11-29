@@ -929,6 +929,9 @@
       g.hint = null;
     }
 
+    // The hk* sounds (sfx.js). The title screen's demo stage fires too, but stays silent.
+    const sfx = (slot) => { if (api.sfx && g.mode !== 'title' && !S.attract) api.sfx(slot); };
+
     function start() {
       resetUp();
       g.stage = 0;
@@ -957,6 +960,8 @@
       g.mode = 'intro';
       g.modeT = 0;
       g.hint = null;
+      g.alarmAt = 0;
+      sfx(g.stage === 1 ? 'hkstart' : 'hkspawn');
       g.banner = { text: T('BREACH {n}', { n: pad(g.stage) }), sub: T(KINDS[kind].name), t0: g.t, dur: 1.5 };
     }
 
@@ -972,6 +977,7 @@
     }
 
     function stageClear(lastCore) {
+      sfx('hkclear');
       g.mode = 'clear';
       g.modeT = 0;
       for (let i = 0; i < ebN; i++) {
@@ -1010,12 +1016,14 @@
     }
 
     function pickPatch(id) {
+      sfx('hkpower');
       up[id]++;
       nextStage();
     }
 
     function fail(reason) {
       if (g.mode !== 'play') return;
+      sfx('hkfail');
       g.mode = 'down';
       g.modeT = 0;
       g.reason = reason;
@@ -1147,11 +1155,15 @@
       e.kick = 1;
       g.hits++;
       if (e.hp <= 0 && !e.dead) destroy(e, false);
-      else if (e.kind !== 'block') spark(e.x, e.z, pal.accent);
+      else if (e.kind !== 'block') {
+        sfx('hkhit');
+        spark(e.x, e.z, pal.accent);
+      }
     }
 
     function destroy(e, quiet) {
       e.dead = true;
+      if (!quiet) sfx(e.kind === 'block' ? 'hkblock' : e.kind === 'core' ? 'hkcore' : 'hkdestroy');
       if (e.kind === 'block') {
         burst(e.x, 0.45, e.z, quiet ? 4 : 8, pal.ink, 3.2, 1);
         if (!quiet) {
@@ -1196,6 +1208,7 @@
     }
 
     function dropShield(c) {
+      sfx('hkshield');
       c.shieldT = 0.0001;
       burst(c.x, 0.95, c.z, 12, pal.cover, 4, 0.9);
       spawnRing(c.x, c.z, 0.8, 3, 0.45, pal.ink, 0.6);
@@ -1209,12 +1222,14 @@
     function hitShip() {
       if (g.mode !== 'play' || P.inv > 0 || g.god) return false;
       if (P.barrier > 0) {
+        sfx('hkshield');
         P.barrier = 0;
         P.inv = 0.9;
         spawnRing(P.x, P.z, 0.3, 1.6, 0.35, pal.accent, 0.9);
         burst(P.x, FLY, P.z, 6, pal.accent, 3, 0.5);
         return true;
       }
+      sfx('hkdamage');
       P.hp--;
       P.inv = 1.5;
       g.hitStage = true;
@@ -1229,6 +1244,7 @@
 
     function pulse() {
       if (P.pulse > 0 || P.dead) return;
+      sfx('hkpulse');
       const r = 3.6 + 0.9 * up.pulse;
       P.pulseMax = P.pulse = 7 * Math.pow(0.7, up.pulse);
       spawnRing(P.x, P.z, 0.3, r, 0.45, pal.accent, 0.9);
@@ -1253,6 +1269,7 @@
 
     function emit(x, z, a, sp, hard, r0, ghost) {
       if (ebN >= MAX_EB) return;
+      if (g.mode === 'play') sfx('hkenemy'); // a volley sounds once (sfx.js keeps a gap)
       const b = EB[ebN++], c = Math.cos(a), s = Math.sin(a);
       b.x = x + c * r0;
       b.z = z + s * r0;
@@ -1279,6 +1296,7 @@
     }
 
     function fireShots() {
+      if (g.mode === 'play') sfx('hkshot');
       const n = 1 + up.split, dmg = 1 + 0.5 * up.damage;
       for (let i = 0; i < n && shN < MAX_SHOTS; i++) {
         const a = P.aim + (i - (n - 1) / 2) * 0.11, c = Math.cos(a), s = Math.sin(a), o = SH[shN++];
@@ -1714,6 +1732,9 @@
           if (g.mode === 'play' && g.left <= 0) {
             g.left = 0;
             fail('time');
+          } else if (g.mode === 'play' && g.left <= 10 && Math.ceil(g.left) !== g.alarmAt) {
+            g.alarmAt = Math.ceil(g.left); // one tick for each of the last ten seconds
+            sfx('hkalarm');
           }
           break;
         case 'clear':
