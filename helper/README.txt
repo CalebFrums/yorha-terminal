@@ -38,7 +38,10 @@ Updating from an older copy
   Version 5 opens each of its windows on a thread of its own: while the pairing box, the
   text box or the file window is open, the music buttons and shortcuts keep working, and a
   window closes by itself when the wallpaper reloads. Pairings from version 3 and 4 stay valid.
-  Version 6 adds PC stats (INTEL > HARDWARE). Pairings from version 3 to 5 stay valid.
+  Version 6 adds PC stats (INTEL > HARDWARE), and starts hidden at Windows sign-in: no
+  window stays open, also with Windows Terminal as the default terminal (run
+  Install-YoRHaHelper.cmd again to update the Startup shortcut). Pairings from version 3 to 5
+  stay valid.
 
 Privacy
   - It listens on 127.0.0.1:47823, which only programs on this PC can reach.

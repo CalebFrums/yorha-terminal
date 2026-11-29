@@ -46,6 +46,7 @@
     YoRHaHelper.ps1 -Forget      forget every paired wallpaper (each one asks to pair again)
     YoRHaHelper.ps1 -Stop        stop the running helper
     YoRHaHelper.ps1 -DryRun      testing: show what it would do instead of pressing keys or opening programs
+    YoRHaHelper.ps1 -Startup     start it hidden and close this window (the Startup shortcut uses this)
 #>
 param(
   [int]$Port = 47823,
@@ -53,7 +54,8 @@ param(
   [switch]$Uninstall,
   [switch]$Forget,
   [switch]$Stop,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$Startup
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,6 +96,16 @@ function Remove-HelperData {
   }
 }
 
+# Windows sign-in (the Startup shortcut, which opens minimized) and Start-YoRHaHelper.cmd: start a hidden copy and
+# close this window at once. A copy asked for with a hidden window from the start gets a console nobody sees, while
+# a window that hides itself after starting (-WindowStyle Hidden) is not hidden by every terminal: with Windows
+# Terminal as the default terminal it stayed on screen. Same command as -Install's own start; nothing else runs here.
+if ($Startup) {
+  $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  Start-Process -WindowStyle Hidden -FilePath $psExe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Self + '" -Port ' + $Port)
+  exit 0
+}
+
 if ($Stop) { Send-Quit; exit 0 }
 
 if ($Forget) {
@@ -115,7 +127,9 @@ if ($Install) {
   $shell = New-Object -ComObject WScript.Shell
   $lnk = $shell.CreateShortcut($Shortcut)
   $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Self + '"'
+  # -Startup starts a hidden copy and closes at once; minimized, so that short-lived window never pops up in front.
+  $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Self + '" -Startup'
+  $lnk.WindowStyle = 7
   $lnk.WorkingDirectory = Split-Path -Parent $Self
   $lnk.Description = 'Music buttons, keyboard typing, program shortcuts and PC stats for the YoRHa Terminal wallpaper'
   $lnk.Save()
@@ -123,7 +137,7 @@ if ($Install) {
   # A running older copy holds the port; stop it so the new one can start.
   Send-Quit
   Start-Sleep -Milliseconds 500
-  Start-Process -WindowStyle Hidden -FilePath $lnk.TargetPath -ArgumentList $lnk.Arguments
+  Start-Process -WindowStyle Hidden -FilePath $lnk.TargetPath -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Self + '"')
   Write-Host "[OK] Started it in the background."
   exit 0
 }
