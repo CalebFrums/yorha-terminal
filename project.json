@@ -311,6 +311,37 @@
 				"type" : "slider",
 				"value" : 120
 			},
+			"hwhub" : 
+			{
+				"index" : 56,
+				"options" : 
+				[
+					{
+						"label" : "When the desktop character is off",
+						"value" : "auto"
+					},
+					{
+						"label" : "Always",
+						"value" : "on"
+					},
+					{
+						"label" : "Hidden",
+						"value" : "off"
+					}
+				],
+				"order" : 156,
+				"text" : "Hub hardware monitor above the Pod log (needs YoRHa Helper 6)",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"hwstrip" : 
+			{
+				"index" : 55,
+				"order" : 155,
+				"text" : "PC stats strip under every place screen (needs YoRHa Helper 6)",
+				"type" : "bool",
+				"value" : true
+			},
 			"imagefilter" : 
 			{
 				"index" : 27,

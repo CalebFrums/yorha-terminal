@@ -13,6 +13,10 @@ What it does
     shortcut or a file. ADD SHORTCUT opens the helper's own Windows file window, where you
     choose it; the helper keeps the list. The wallpaper can only ask it to open an entry
     from that list, never name a file or a command itself.
+  - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip
+    under every place screen and the hub box show processor, memory, graphics, disks,
+    network, temperature and uptime. They are read from Windows performance counters (and
+    nvidia-smi on NVIDIA cards) only while the wallpaper shows them.
 
 Setup
   1. Keep these files in a folder you will not delete, such as Documents\YoRHaHelper.
@@ -34,6 +38,7 @@ Updating from an older copy
   Version 5 opens each of its windows on a thread of its own: while the pairing box, the
   text box or the file window is open, the music buttons and shortcuts keep working, and a
   window closes by itself when the wallpaper reloads. Pairings from version 3 and 4 stay valid.
+  Version 6 adds PC stats (INTEL > HARDWARE). Pairings from version 3 to 5 stay valid.
 
 Privacy
   - It listens on 127.0.0.1:47823, which only programs on this PC can reach.
@@ -51,10 +56,12 @@ Privacy
     own words.
   - Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you
     install could read the pairing key. It could then do only what YoRHa Terminal does:
-    press media keys, open the text box, and open or change shortcuts from your list. To cancel
+    press media keys, open the text box, open or change shortcuts from your list, and read the
+    PC stats. To cancel
     every key, run "YoRHaHelper.ps1 -Forget" (or Uninstall), then pair again.
   - It obeys only a wallpaper you paired with it. A website cannot pair, because it never
-    sees the code, so websites cannot press keys, open the box or open programs. A website
+    sees the code, so websites cannot press keys, open the box, open programs or read the
+    PC stats. A website
     can open the pairing box, but only one at a time, and after three tries that were not
     completed it stops opening it for 10 minutes. The helper keeps working meanwhile.
   - While the wallpaper's YORHA HELPER switch is off, the wallpaper never contacts it.

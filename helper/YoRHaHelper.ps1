@@ -12,6 +12,9 @@
       in the helper's own Windows file window (ADD SHORTCUT in the wallpaper opens it); the helper keeps the
       list, and the wallpaper can only ask it to open an entry from that list by number. A page never sends a
       path or a command line, so it cannot make the helper start anything you did not choose yourself.
+    - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip under every
+      place screen and the hub box show processor, memory, graphics, disk, network, temperature and uptime,
+      read from Windows performance counters (and nvidia-smi on NVIDIA cards) only while they are on screen.
 
   Pairing: the helper obeys only a wallpaper you paired with it. In the wallpaper, SYSTEM > YORHA HELPER >
   PAIR shows a six-digit code and the helper opens a box asking for it; type the code there once. Websites
@@ -28,8 +31,8 @@
 
   Note: Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you install
   could read this wallpaper's pairing key. With it, a page can still only do what the wallpaper does: press
-  media keys, open the text box, and open (at most one a second), rename, move or remove shortcuts from your
-  list. -Forget cancels every key at once.
+  media keys, open the text box, open (at most one a second), rename, move or remove shortcuts from your
+  list, and read the PC stats. -Forget cancels every key at once.
 
   Privacy: it listens on 127.0.0.1:47823, which only programs on this PC can reach. It never connects to
   the internet and keeps no log. It writes two small files in %LOCALAPPDATA%\YoRHa Helper: keys.txt (the
@@ -55,7 +58,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $App = 'YoRHa Helper'
-$Version = 5
+$Version = 6
 $Self = $MyInvocation.MyCommand.Path
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'YoRHa Helper.lnk'
 $KeyDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'YoRHa Helper'
@@ -114,7 +117,7 @@ if ($Install) {
   $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
   $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Self + '"'
   $lnk.WorkingDirectory = Split-Path -Parent $Self
-  $lnk.Description = 'Music buttons, keyboard typing and program shortcuts for the YoRHa Terminal wallpaper'
+  $lnk.Description = 'Music buttons, keyboard typing, program shortcuts and PC stats for the YoRHa Terminal wallpaper'
   $lnk.Save()
   Write-Host "[OK] $App will start with Windows (shortcut: $Shortcut)."
   # A running older copy holds the port; stop it so the new one can start.
@@ -908,7 +911,7 @@ function Invoke-Request($cl, [int]$end) {
     Send-Reply $cl 204 'No Content' ''
   } elseif ($method -eq 'GET' -and $path -eq '/yorha/ping') {
     $isPaired = if (Test-Key $key) { 'true' } else { 'false' }
-    Send-Reply $cl 200 'OK' ('{"ok":true,"app":"' + $App + '","version":' + $Version + ',"input":true,"pair":true,"apps":true,"threads":true,"paired":' + $isPaired + '}')
+    Send-Reply $cl 200 'OK' ('{"ok":true,"app":"' + $App + '","version":' + $Version + ',"input":true,"pair":true,"apps":true,"threads":true,"stats":true,"paired":' + $isPaired + '}')
   } elseif (-not (Test-Origin $origin)) {
     if ($DryRun) { Write-Host '[DRY] refused a request from a website' }
     Send-Reply $cl 403 'Forbidden' '{"ok":false,"error":"origin"}'
@@ -942,6 +945,10 @@ function Invoke-Request($cl, [int]$end) {
     if ($DryRun) { Write-Host "[DRY] would press: $cmd" }
     else { [YoRHaHelperNative]::Tap([byte]$Keys[$cmd]) }
     Send-Reply $cl 200 'OK' '{"ok":true}'
+  } elseif ($method -eq 'POST' -and $path -eq '/yorha/stats') {
+    # The latest PC reading; asking keeps the sampler awake for 30 s.
+    $StatsShared.lastAsk = [DateTime]::UtcNow
+    Send-Reply $cl 200 'OK' $StatsShared.json
   } elseif ($method -eq 'POST' -and $path -eq '/yorha/input' -and ($WinOpen.input -or [DateTime]::UtcNow -lt $InputGate.next)) {
     Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
   } elseif ($method -eq 'POST' -and $path -eq '/yorha/input') {
@@ -1064,6 +1071,260 @@ function Receive-Clients {
   }
 }
 
+# ---------- PC stats (version 6; idea and first version by SmolinskiP) ----------
+# A background runspace reads processor, memory, graphics, disk, network and temperature from Windows
+# performance counters (and nvidia-smi on NVIDIA cards), but only while a paired page asked for them in the
+# last 30 s; otherwise it sleeps. POST /yorha/stats returns the latest reading. Nothing leaves this PC.
+
+# Graphics adapters from DXGI: the real name and memory size of each card, the LUID the performance counters
+# use for it, and no software renderer (Microsoft Basic Render Driver also has GPU counters).
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+public static class YoRHaHelperGpu {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  struct Desc1 {
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
+    public uint VendorId;
+    public uint DeviceId;
+    public uint SubSysId;
+    public uint Revision;
+    public UIntPtr DedicatedVideoMemory;
+    public UIntPtr DedicatedSystemMemory;
+    public UIntPtr SharedSystemMemory;
+    public uint LuidLow;
+    public int LuidHigh;
+    public uint Flags;
+  }
+
+  // Only the methods called here have real signatures; the others hold their places in the vtable.
+  [ComImport, Guid("29038f61-3839-4626-91fd-086879011a05"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAdapter1 {
+    void SetPrivateData(); void SetPrivateDataInterface(); void GetPrivateData(); void GetParent();
+    void EnumOutputs(); void GetDesc(); void CheckInterfaceSupport();
+    [PreserveSig] int GetDesc1(out Desc1 desc);
+  }
+
+  [ComImport, Guid("770aae78-f26f-4dba-a829-253c83d1b387"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IFactory1 {
+    void SetPrivateData(); void SetPrivateDataInterface(); void GetPrivateData(); void GetParent();
+    void EnumAdapters(); void MakeWindowAssociation(); void GetWindowAssociation(); void CreateSwapChain();
+    void CreateSoftwareAdapter();
+    [PreserveSig] int EnumAdapters1(uint index, out IAdapter1 adapter);
+  }
+
+  [DllImport("dxgi.dll")]
+  static extern int CreateDXGIFactory1([In] ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IFactory1 factory);
+
+  public class Adapter {
+    public string Name;
+    public string Luid;
+    public uint Vendor;
+    public ulong Vram;
+  }
+
+  public static List<Adapter> List() {
+    List<Adapter> list = new List<Adapter>();
+    Guid iid = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
+    IFactory1 f = null;
+    if (CreateDXGIFactory1(ref iid, out f) != 0 || f == null) return list;
+    try {
+      for (uint i = 0; i < 16; i++) {
+        IAdapter1 a = null;
+        if (f.EnumAdapters1(i, out a) != 0 || a == null) break;
+        try {
+          Desc1 d;
+          if (a.GetDesc1(out d) == 0 && (d.Flags & 2) == 0) { // 2 = DXGI_ADAPTER_FLAG_SOFTWARE
+            Adapter x = new Adapter();
+            x.Name = (d.Description ?? "").Trim();
+            x.Luid = string.Format("luid_0x{0:X8}_0x{1:X8}", unchecked((uint)d.LuidHigh), d.LuidLow);
+            x.Vendor = d.VendorId;
+            x.Vram = d.DedicatedVideoMemory.ToUInt64();
+            list.Add(x);
+          }
+        } finally { Marshal.ReleaseComObject(a); }
+      }
+    } finally { Marshal.ReleaseComObject(f); }
+    return list;
+  }
+}
+'@
+
+$StatsIdle = '{"ok":false,"warming":true}'
+$StatsShared = [hashtable]::Synchronized(@{ json = $StatsIdle; lastAsk = [DateTime]::MinValue; quit = $false })
+$StatsScript = {
+  param($S, $idle)
+  $ErrorActionPreference = 'SilentlyContinue'
+  $inv = [Globalization.CultureInfo]::InvariantCulture
+  function Num($v, [int]$d) { if ($null -eq $v -or [double]::IsNaN([double]$v)) { return 'null' }; return ([math]::Round([double]$v, $d)).ToString($inv) }
+  function Str($s) { return '"' + (([string]$s).Trim() -replace '\\', '\\' -replace '"', '\"' -replace '[\x00-\x1f]', ' ') + '"' }
+  function Pct($v) { if ($null -eq $v) { return $null }; return [math]::Max(0, [math]::Min(100, [double]$v)) }
+  function Dbl($x) { $o = 0.0; if ([double]::TryParse(([string]$x).Trim(), [Globalization.NumberStyles]::Float, $inv, [ref]$o)) { return $o }; return $null }
+
+  $cpuName = ''; $memTotal = 0.0
+  try { $cpuName = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() } catch {}
+  try { $memTotal = [double](Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory } catch {}
+  $cpu = $null
+  try { $cpu = New-Object Diagnostics.PerformanceCounter('Processor Information', '% Processor Utility', '_Total'); [void]$cpu.NextValue() }
+  catch { try { $cpu = New-Object Diagnostics.PerformanceCounter('Processor', '% Processor Time', '_Total'); [void]$cpu.NextValue() } catch { $cpu = $null } }
+  $mem = $null; try { $mem = New-Object Diagnostics.PerformanceCounter('Memory', 'Available Bytes'); [void]$mem.NextValue() } catch {}
+  $dsk = $null; try { $dsk = New-Object Diagnostics.PerformanceCounter('PhysicalDisk', '% Idle Time', '_Total'); [void]$dsk.NextValue() } catch {}
+  $upc = $null; try { $upc = New-Object Diagnostics.PerformanceCounter('System', 'System Up Time'); [void]$upc.NextValue() } catch {}
+  $catNet = $null; try { $catNet = New-Object Diagnostics.PerformanceCounterCategory('Network Interface') } catch {}
+  $catGpu = $null; try { $catGpu = New-Object Diagnostics.PerformanceCounterCategory('GPU Engine') } catch {}
+  $catGmem = $null; try { $catGmem = New-Object Diagnostics.PerformanceCounterCategory('GPU Adapter Memory') } catch {}
+  $catTz = $null; try { $catTz = New-Object Diagnostics.PerformanceCounterCategory('Thermal Zone Information') } catch {}
+  $smi = $null; try { $smi = (Get-Command nvidia-smi -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source } catch {}
+
+  function Snap($cat, [string[]]$names) {
+    $out = @{}
+    if (-not $cat) { return $out }
+    try {
+      $d = $cat.ReadCategory()
+      foreach ($n in $names) {
+        $h = @{}
+        $col = $d[$n]
+        if ($col) { foreach ($v in $col.Values) { $h[$v.InstanceName] = $v.Sample } }
+        $out[$n] = $h
+      }
+    } catch {}
+    return $out
+  }
+  function Rate($prev, $cur, [string]$n) {
+    $r = @{}
+    if (-not $prev -or -not $prev[$n] -or -not $cur[$n]) { return $r }
+    foreach ($k in $cur[$n].Keys) {
+      if ($prev[$n].ContainsKey($k)) {
+        try { $r[$k] = [Diagnostics.CounterSample]::Calculate($prev[$n][$k], $cur[$n][$k]) } catch {}
+      }
+    }
+    return $r
+  }
+
+  $prevNet = $null; $prevGpu = $null; $drives = '[]'; $adapters = @(); $nv = @(); $tick = 0; $wasIdle = $true
+  while (-not $S.quit) {
+    if (([DateTime]::UtcNow - $S.lastAsk).TotalSeconds -gt 30) {
+      # Nobody is looking: forget the last reading, so a later ask never gets an old one.
+      if (-not $wasIdle) { $S.json = $idle }
+      $wasIdle = $true
+      Start-Sleep -Milliseconds 500
+      continue
+    }
+    try {
+      if ($wasIdle) {
+        # Fresh baselines, so the first reading after a pause is not an average over the pause.
+        $prevNet = Snap $catNet @('Bytes Received/sec', 'Bytes Sent/sec')
+        $prevGpu = Snap $catGpu @('Utilization Percentage')
+        if ($cpu) { [void]$cpu.NextValue() }
+        if ($dsk) { [void]$dsk.NextValue() }
+        $wasIdle = $false
+        $tick = 0
+        Start-Sleep -Milliseconds 1000
+      }
+
+      $parts = New-Object System.Collections.Generic.List[string]
+      $parts.Add('"ok":true')
+
+      $cpuPct = $null; if ($cpu) { try { $cpuPct = Pct $cpu.NextValue() } catch {} }
+      $parts.Add('"cpu":{"name":' + (Str $cpuName) + ',"load":' + (Num $cpuPct 1) + ',"cores":' + [Environment]::ProcessorCount + '}')
+
+      $avail = $null; if ($mem) { try { $avail = [double]$mem.NextValue() } catch {} }
+      $used = if ($memTotal -gt 0 -and $null -ne $avail) { $memTotal - $avail } else { $null }
+      $parts.Add('"mem":{"used":' + (Num $used 0) + ',"total":' + (Num $memTotal 0) + '}')
+
+      # Drives and the adapter list change rarely: every 30 s.
+      $busy = $null; if ($dsk) { try { $busy = Pct (100 - $dsk.NextValue()) } catch {} }
+      if ($tick % 15 -eq 0) {
+        $dl = @()
+        foreach ($dr in [IO.DriveInfo]::GetDrives()) {
+          try {
+            if ($dr.IsReady -and $dr.DriveType -eq 'Fixed') {
+              $dl += '{"name":' + (Str $dr.Name.TrimEnd('\')) + ',"label":' + (Str $dr.VolumeLabel) + ',"used":' + (Num ($dr.TotalSize - $dr.AvailableFreeSpace) 0) + ',"total":' + (Num $dr.TotalSize 0) + '}'
+            }
+          } catch {}
+        }
+        $drives = '[' + ($dl -join ',') + ']'
+        try { $adapters = @([YoRHaHelperGpu]::List() | Sort-Object { -[double]$_.Vram } | Select-Object -First 4) } catch { $adapters = @() }
+      }
+      $parts.Add('"disk":{"busy":' + (Num $busy 1) + ',"drives":' + $drives + '}')
+
+      $curNet = Snap $catNet @('Bytes Received/sec', 'Bytes Sent/sec')
+      $rx = 0.0; $tx = 0.0
+      foreach ($v in (Rate $prevNet $curNet 'Bytes Received/sec').Values) { $rx += $v }
+      foreach ($v in (Rate $prevNet $curNet 'Bytes Sent/sec').Values) { $tx += $v }
+      $prevNet = $curNet
+      $parts.Add('"net":{"down":' + (Num $rx 0) + ',"up":' + (Num $tx 0) + '}')
+
+      # GPU load per adapter: sum over processes per engine type, then the busiest engine type
+      # (the same way Task Manager does it).
+      $curGpu = Snap $catGpu @('Utilization Percentage')
+      $eng = @{}
+      foreach ($e in (Rate $prevGpu $curGpu 'Utilization Percentage').GetEnumerator()) {
+        if ($e.Key -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+).*engtype_(.+)$') {
+          $key = $Matches[1] + '|' + $Matches[2]
+          $eng[$key] = [double]$eng[$key] + [double]$e.Value
+        }
+      }
+      $prevGpu = $curGpu
+      $load = @{}
+      foreach ($e in $eng.GetEnumerator()) {
+        $l = $e.Key.Split('|')[0]
+        if (-not $load.ContainsKey($l) -or $e.Value -gt $load[$l]) { $load[$l] = $e.Value }
+      }
+      $vram = @{}
+      $gm = Snap $catGmem @('Dedicated Usage')
+      if ($gm['Dedicated Usage']) {
+        foreach ($e in $gm['Dedicated Usage'].GetEnumerator()) {
+          if ($e.Key -match '(luid_0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)') { $vram[$Matches[1]] = [double]$vram[$Matches[1]] + [double]$e.Value.RawValue }
+        }
+      }
+      # nvidia-smi starts a program each time (60-300 ms), so temperature and power are read every 6 s.
+      $nvCards = @($adapters | Where-Object { $_.Vendor -eq 0x10DE })
+      if ($smi -and $nvCards.Count -and $tick % 3 -eq 0) {
+        try {
+          $rows = @(& $smi --query-gpu=name,temperature.gpu,power.draw --format=csv,noheader,nounits 2>$null)
+          $nv = @(foreach ($line in $rows) { $f = ([string]$line) -split ',\s*'; if ($f.Count -ge 3) { @{ name = $f[0].Trim(); temp = (Dbl $f[1]); power = (Dbl $f[2]) } } })
+        } catch { $nv = @() }
+      }
+      $gpus = @()
+      $taken = @{}
+      foreach ($a in $adapters) {
+        $t = $null; $p = $null
+        if ($a.Vendor -eq 0x10DE -and $nv.Count) {
+          # The nvidia-smi row with the same name (several cards: the first one not used yet).
+          $row = $null
+          for ($i = 0; $i -lt $nv.Count; $i++) { if (-not $taken[$i] -and $nv[$i].name -eq $a.Name) { $row = $i; break } }
+          if ($null -eq $row) { for ($i = 0; $i -lt $nv.Count; $i++) { if (-not $taken[$i]) { $row = $i; break } } }
+          if ($null -ne $row) { $taken[$row] = $true; $t = $nv[$row].temp; $p = $nv[$row].power }
+        }
+        $gl = if ($load.ContainsKey($a.Luid)) { Pct $load[$a.Luid] } else { $null }
+        $gv = if ($vram.ContainsKey($a.Luid)) { $vram[$a.Luid] } else { $null }
+        $vt = if ($a.Vram -gt 0) { [double]$a.Vram } else { $null }
+        $gpus += '{"name":' + (Str $a.Name) + ',"load":' + (Num $gl 0) + ',"temp":' + (Num $t 0) + ',"vram":' + (Num $gv 0) +
+          ',"vramTotal":' + (Num $vt 0) + ',"power":' + (Num $p 1) + '}'
+      }
+      $parts.Add('"gpus":[' + ($gpus -join ',') + ']')
+
+      $temp = $null
+      $tz = Snap $catTz @('Temperature')
+      if ($tz['Temperature']) { foreach ($v in $tz['Temperature'].Values) { $c = [double]$v.RawValue - 273.15; if ($c -gt -50 -and $c -lt 150 -and ($null -eq $temp -or $c -gt $temp)) { $temp = $c } } }
+      $parts.Add('"temp":' + (Num $temp 0))
+
+      $up = $null; if ($upc) { try { $up = $upc.NextValue() } catch {} }
+      $parts.Add('"uptime":' + (Num $up 0))
+      $parts.Add('"time":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+
+      $S.json = '{' + ($parts -join ',') + '}'
+    } catch {
+      # One bad reading must not end the sampler; the page sees the old reading age and greys it out.
+    }
+    $tick++
+    Start-Sleep -Milliseconds 2000
+  }
+}
+
 $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
 try {
   $listener.Start()
@@ -1078,6 +1339,13 @@ Write-Host "[INFO] Paired wallpapers: $($Paired.Count). Pair one in the wallpape
 Write-Host "[INFO] Shortcuts: $($Apps.Count) (add them in the wallpaper: APPS > ADD SHORTCUT)."
 if ($DryRun) { Write-Host '[INFO] Dry run: media keys are not pressed and programs are not opened; actions are shown here instead.' }
 Write-Host 'Leave this window open, or close it to stop.'
+
+# The PC stats sampler (asleep until a paired wallpaper shows its readings).
+$statsPs = [powershell]::Create()
+$statsPs.Runspace = [runspacefactory]::CreateRunspace()
+$statsPs.Runspace.Open()
+[void]$statsPs.AddScript($StatsScript).AddArgument($StatsShared).AddArgument($StatsIdle)
+[void]$statsPs.BeginInvoke()
 
 $script:running = $true
 while ($script:running) {
@@ -1143,5 +1411,6 @@ while ($script:running) {
   }
 }
 foreach ($cl in $Clients.ToArray()) { if ($cl.job) { $cl.job.Cancel() }; Close-Socket $cl }
+$StatsShared.quit = $true
 $listener.Stop()
 Write-Host "[OK] $App stopped."

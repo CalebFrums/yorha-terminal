@@ -78,6 +78,8 @@
     schedEntries: '',
     helper: false, // YoRHa Helper: off until the user reads the disclaimer and switches it on
     oskb: 'auto',
+    hwStrip: true, // PC stats strip under every place screen (needs YoRHa Helper 6)
+    hwHub: 'auto', // hub hardware box above the Pod log: 'auto' (desktop character off), 'on', 'off'
     bootMode: 'always', // always | daily | off
     bootLength: 6, // seconds, the slide-away included
     bootLines: BOOT_LINES.map((l) => l[0] + ': ' + l[1]).join('|')
@@ -141,6 +143,8 @@
     scheduleentries: 'schedEntries',
     yorhahelper: 'helper',
     onscreenkeyboard: 'oskb',
+    hwstrip: 'hwStrip',
+    hwhub: 'hwHub',
     bootscreen: 'bootMode',
     bootlength: 'bootLength',
     bootlines: 'bootLines'
@@ -869,6 +873,7 @@
         link.paired = ok && j.paired === true;
         link.apps = ok && j.apps === true; // version 4 and newer: program shortcuts (APPS)
         link.threads = ok && j.threads === true; // version 5 and newer: answers while its windows are open
+        link.stats = ok && j.stats === true; // version 6 and newer: PC stats (INTEL > HARDWARE)
         // The helper forgot this key (Uninstall or -Forget): drop it, so PAIR shows again.
         if (ok && j.pair && !j.paired && link.key) setKey('');
         refreshLinkUi();
@@ -945,8 +950,8 @@
   function linkTick(now) {
     if (!cfg.helper || linkHeld() || now < link.next) return;
     const setup = nav.place === 'system' && nav.sel === 'helper';
-    const shown = nav.place ? (nav.place === 'intel' && nav.sel === 'now') || setup || nav.place === 'apps'
-      : state.panel === 'intel' || state.panel === 'apps';
+    const shown = (nav.place ? (nav.place === 'intel' && nav.sel === 'now') || setup || nav.place === 'apps'
+      : state.panel === 'intel' || state.panel === 'apps') || hwWanted();
     if (!shown && link.next) return;
     // On the setup page it notices a freshly started helper within seconds.
     link.next = now + (linkReady() ? 20000 : setup ? 4000 : 60000);
@@ -3190,6 +3195,7 @@
       case 'intel':
         return [
           { id: 'now', label: K('NOW PLAYING'), desc: K('Live media signal through Wallpaper Engine media integration.') },
+          { id: 'hw', label: K('HARDWARE'), desc: K('Live readings of this PC through YoRHa Helper: processor, memory, graphics, drives, network and temperature.') },
           { id: 'audio', label: K('AUDIO LOG'), desc: K('Tracks the terminal has picked up, newest first. Choose what is kept under QUICK SETTINGS // AUDIO LOG.') },
           { id: 'pod', label: K('POD ARCHIVE'), desc: K('Full record of Pod transmissions this session.') },
           { id: 'clearaudio', label: K('CLEAR AUDIO LOG'), desc: K('Erase every track in the audio log. Click twice to confirm.'),
@@ -4341,10 +4347,362 @@
   function renderAudioLog() { audioPager.set(audioLog); }
   function renderPodLog() { podPager.set(pod.history); }
 
+  // ----- INTEL > HARDWARE: live PC readings from YoRHa Helper 6 (POST stats) -----
+  // Idea and first version by SmolinskiP (github.com/SmolinskiP). Asked for every 2 s, and only while one of the
+  // views is on screen (INTEL > HARDWARE, the strip under every place screen, the hub box), so the helper samples
+  // nothing otherwise. Like every other command it needs the pairing key.
+
+  const hw = { next: 0, busy: false, data: null, at: 0, err: '', last: 0, hist: [], max: 60, sig: '' };
+  const HW_FRESH = 10000; // a reading older than this is greyed out
+  const DEG = String.fromCharCode(176); // degree sign and arrows (code files stay ASCII)
+  const ARR_DOWN = String.fromCharCode(8595);
+  const ARR_UP = String.fromCharCode(8593);
+
+  function fmtBytes(b) {
+    if (b == null || !isFinite(b)) return '--';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0;
+    while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+    return (i === 0 || b >= 100 ? Math.round(b) : b.toFixed(1)) + ' ' + u[i];
+  }
+  const fmtPct = (v) => (v == null || !isFinite(v) ? '--' : Math.round(v) + '%');
+  const fmtTemp = (v) => (v == null ? '--' : Math.round(v) + ' ' + DEG + 'C');
+
+  // The helper's reading, reduced to the fields shown (numbers or null, short strings), so nothing it sends
+  // can break the views.
+  function cleanStats(j) {
+    const o = (x) => (x && typeof x === 'object' ? x : {});
+    const arr = (x) => (Array.isArray(x) ? x : []);
+    const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+    const str = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+    const c = o(j.cpu), m = o(j.mem), k = o(j.disk), n = o(j.net);
+    return {
+      time: num(j.time),
+      cpu: { name: str(c.name, 64), load: num(c.load), cores: num(c.cores) },
+      mem: { used: num(m.used), total: num(m.total) },
+      disk: {
+        busy: num(k.busy),
+        drives: arr(k.drives).slice(0, 12).map((x) => ({ name: str(o(x).name, 8), label: str(o(x).label, 32), used: num(o(x).used), total: num(o(x).total) }))
+      },
+      net: { down: num(n.down), up: num(n.up) },
+      gpus: arr(j.gpus).slice(0, 4).map((x) => {
+        const g = o(x);
+        return { name: str(g.name, 64), load: num(g.load), temp: num(g.temp), vram: num(g.vram), vramTotal: num(g.vramTotal), power: num(g.power) };
+      }),
+      temp: num(j.temp),
+      uptime: num(j.uptime)
+    };
+  }
+
+  // Readings are wanted on INTEL > HARDWARE, on every place screen (the strip under the frame) and on the hub
+  // while the desktop character is off (the box above the Pod log). Otherwise the helper is not asked.
+  function hwPageShown() { return nav.place === 'intel' && nav.sel === 'hw'; }
+  function stripWanted() { return !!nav.place && !!cfg.hwStrip; }
+  function hubStatsWanted() { return !nav.place && (cfg.hwHub === 'on' || (cfg.hwHub !== 'off' && charMode() === 'off')); }
+  function hwWanted() { return !!cfg.helper && (hwPageShown() || stripWanted() || hubStatsWanted()); }
+
+  // Why there are no readings: '' (there can be), 'off', 'offline', 'old' (no PC stats before version 6), 'unpaired'.
+  function hwProblem() {
+    if (!cfg.helper) return 'off';
+    if (!link.online) return 'offline';
+    if (link.old || !link.stats) return 'old';
+    if (!link.paired) return 'unpaired';
+    return '';
+  }
+
+  function hwPoll(now) {
+    if (hw.busy || now < hw.next || typeof fetch !== 'function' || linkHeld() || hwProblem()) return;
+    hw.busy = true;
+    hw.next = now + 2000;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const to = setTimeout(() => { if (ctl) ctl.abort(); }, 1800);
+    fetch(LINK + 'stats?' + keyQ(), { method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then((r) => {
+        if (r.status === 401) {
+          linkRefused();
+          return null;
+        }
+        if (r.status === 404) { // a helper older than the one its ping described (replaced meanwhile)
+          link.next = 0;
+          return null;
+        }
+        return r.json();
+      })
+      .then((j) => {
+        if (j && j.ok) {
+          const d = cleanStats(j);
+          if (d.time == null) return;
+          hw.data = d;
+          hw.at = d.time;
+          hw.err = '';
+          if (d.time !== hw.last) {
+            hw.last = d.time;
+            const g = d.gpus.reduce((m, x) => Math.max(m, x.load || 0), 0);
+            hw.hist.push({ cpu: d.cpu.load || 0, gpu: g });
+            if (hw.hist.length > hw.max) hw.hist.shift();
+          }
+        } else if (j && j.warming) hw.err = 'warming';
+      })
+      .catch(() => {
+        // No answer: the next look for the helper (ping) tells whether it is gone.
+        hw.err = 'lost';
+        link.next = 0;
+      })
+      .then(() => {
+        clearTimeout(to);
+        hw.busy = false;
+        renderStats();
+      });
+  }
+
+  function hwTick(now) {
+    if (!cfg.helper && hw.data) {
+      hw.data = null; // switched off: nothing of this PC stays on screen
+      hw.hist.length = 0;
+    }
+    if (hwWanted()) hwPoll(now);
+    // Redrawn after every reading, and when what is on screen or the helper's state changes.
+    const sig = [hwWanted(), hwPageShown(), stripWanted(), hubStatsWanted(), hwProblem(), cfg.hwStrip, cfg.hwHub].join();
+    if (sig !== hw.sig) {
+      hw.sig = sig;
+      renderStats();
+    }
+  }
+
+  function renderStats() {
+    renderHardware();
+    renderStrip();
+    renderHubStats();
+  }
+
+  const hwFresh = () => !!hw.data && Date.now() - hw.at < HW_FRESH;
+  const gpuTag = (i, n) => (n > 1 ? 'GPU' + (i + 1) : 'GPU');
+  const gpuName = (i, n) => T('GRAPHICS') + (n > 1 ? ' ' + (i + 1) : '');
+
+  // Values sit in fixed-width, right-aligned slots ([text, characters]) so the strip does not shift
+  // when a number gains or loses a digit.
+  function psValues(el, parts) {
+    let spans = el.querySelectorAll('.ps-v');
+    if (spans.length !== parts.length) {
+      for (const s of spans) s.remove();
+      for (let i = 0; i < parts.length; i++) {
+        const s = document.createElement('span');
+        s.className = 'ps-v';
+        el.appendChild(s);
+      }
+      spans = el.querySelectorAll('.ps-v');
+    }
+    parts.forEach(([text, chars], i) => {
+      spans[i].style.width = 'calc(' + chars + 'ch + ' + chars * 0.1 + 'em)'; // letter-spacing is 0.1em
+      setText(spans[i], text);
+    });
+  }
+
+  // Compact strip on the right of the bar under every place screen.
+  function renderStrip() {
+    const box = $('place-stats');
+    const on = !!(cfg.helper && stripWanted() && hwFresh());
+    box.classList.toggle('show', on);
+    if (!on) return;
+    const d = hw.data;
+    const items = [['cpu', 'CPU', d.cpu.load, '']];
+    items.push(['mem', 'RAM', d.mem.total ? (d.mem.used / d.mem.total) * 100 : null, '']);
+    d.gpus.forEach((g, i) => items.push(['gpu' + i, gpuTag(i, d.gpus.length), g.load, g.temp != null ? Math.round(g.temp) + DEG + 'C' : '']));
+    const keep = new Set(items.map((x) => x[0]).concat(['temp', 'net']));
+    for (const [key, label, pct, extra] of items) {
+      let el = box.querySelector('[data-k="' + key + '"]');
+      if (!el) {
+        el = document.createElement('span');
+        el.className = 'ps-i';
+        el.dataset.k = key;
+        el.innerHTML = '<b></b><i class="ps-bar"><i></i></i><span class="ps-v"></span>';
+        box.appendChild(el);
+      }
+      setText(el.querySelector('b'), label);
+      el.querySelector('.ps-bar > i').style.width = (pct == null ? 0 : clamp(pct, 0, 100)) + '%';
+      psValues(el, extra ? [[fmtPct(pct), 4], [extra, 5]] : [[fmtPct(pct), 4]]);
+      el.classList.toggle('hot', pct >= 90);
+      box.appendChild(el);
+    }
+    const n = d.net;
+    for (const [key, label, vals] of [['temp', 'TEMP', [[d.temp == null ? '--' : Math.round(d.temp) + DEG + 'C', 5]]],
+      ['net', 'NET', [[ARR_DOWN + fmtBytes(n.down) + '/S', 10], [ARR_UP + fmtBytes(n.up) + '/S', 10]]]]) {
+      let el = box.querySelector('[data-k="' + key + '"]');
+      if (!el) {
+        el = document.createElement('span');
+        el.className = 'ps-i';
+        el.dataset.k = key;
+        el.innerHTML = '<b></b>';
+      }
+      setText(el.querySelector('b'), label);
+      psValues(el, vals);
+      box.appendChild(el);
+    }
+    for (const el of Array.from(box.children)) if (!keep.has(el.dataset.k)) el.remove();
+  }
+
+  // Box above the Pod log on the hub (by default only while the desktop character is off).
+  function renderHubStats() {
+    const box = $('hub-stats');
+    const show = !!(cfg.helper && hubStatsWanted());
+    box.classList.toggle('show', show);
+    if (!show) return;
+    const fresh = hwFresh();
+    const why = hwProblem();
+    box.classList.toggle('stale', !fresh);
+    setText($('hs-state'), fresh ? T('LIVE') : why === 'offline' ? T('OFFLINE') : why === 'old' ? T('UPDATE HELPER')
+      : why === 'unpaired' ? T('NOT PAIRED') : T('READING'));
+    const d = hw.data;
+    if (!d) {
+      setText($('hs-foot'), '');
+      return;
+    }
+    const B = $('hs-body');
+    const rows = [];
+    const cpu = hwRow(B, 'cpu');
+    hwSet(cpu, T('PROCESSOR'), fmtPct(d.cpu.load), d.cpu.load, '', d.cpu.load >= 90);
+    rows.push(cpu);
+    const m = d.mem;
+    const mp = m.total ? (m.used / m.total) * 100 : null;
+    const mem = hwRow(B, 'mem');
+    hwSet(mem, T('MEMORY'), fmtBytes(m.used) + ' / ' + fmtBytes(m.total) + '  ' + fmtPct(mp), mp, '', mp >= 90);
+    rows.push(mem);
+    const keep = new Set();
+    d.gpus.forEach((g, i) => {
+      keep.add('gpu' + i);
+      const row = hwRow(B, 'gpu' + i);
+      const bits = [];
+      if (g.temp != null) bits.push(fmtTemp(g.temp));
+      if (g.power != null) bits.push(Math.round(g.power) + ' W');
+      hwSet(row, gpuName(i, d.gpus.length), (bits.length ? bits.join('  ') + '  ' : '') + fmtPct(g.load), g.load, g.name, g.load >= 90 || g.temp >= 85);
+      rows.push(row);
+    });
+    hwPrune(B, 'gpu', keep);
+    for (const row of rows) B.appendChild(row);
+    setText($('hs-foot'), T('TEMP') + ' ' + fmtTemp(d.temp) + '  //  ' +
+      T('IN') + ' ' + fmtBytes(d.net.down) + '/S  //  ' + T('OUT') + ' ' + fmtBytes(d.net.up) + '/S');
+  }
+
+  function hwRow(box, key, cls) {
+    let el = box.querySelector('[data-k="' + key + '"]');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'meter hw-m' + (cls ? ' ' + cls : '');
+      el.dataset.k = key;
+      el.innerHTML = '<div class="m-row"><span class="m-name"></span><span class="m-val"></span></div>' +
+        '<div class="bar"><div class="fill"></div></div><div class="hw-sub"></div>';
+      box.appendChild(el);
+    }
+    return el;
+  }
+
+  function hwSet(el, name, val, pct, sub, hot) {
+    setText(el.querySelector('.m-name'), name);
+    setText(el.querySelector('.m-val'), val);
+    el.querySelector('.fill').style.width = (pct == null ? 0 : clamp(pct, 0, 100)) + '%';
+    setText(el.querySelector('.hw-sub'), sub || '');
+    el.classList.toggle('low', !!hot); // the accent colour the UNIT meters use for a warning
+  }
+
+  function hwPrune(box, prefix, keep) {
+    for (const el of Array.from(box.querySelectorAll('[data-k^="' + prefix + '"]'))) {
+      if (!keep.has(el.dataset.k)) el.remove();
+    }
+  }
+
+  function renderHardware() {
+    if (!hwPageShown()) return;
+    const why = hwProblem();
+    const fresh = hwFresh();
+    let msg = '';
+    if (why === 'off') msg = K('YORHA HELPER IS OFF // SETUP AND SWITCH IN SYSTEM > YORHA HELPER');
+    else if (why === 'offline') msg = K('YORHA HELPER NOT RUNNING // SETUP STEPS IN SYSTEM > YORHA HELPER');
+    else if (why === 'old') msg = K('THIS YORHA HELPER CANNOT READ PC STATS // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)');
+    else if (why === 'unpaired') msg = K('YORHA HELPER NOT PAIRED // PAIR IT IN SYSTEM > YORHA HELPER');
+    else if (!fresh) msg = K('READING SENSORS...');
+    setText($('hw-note'), msg ? T(msg) : '');
+    $('pv-intel-hw').classList.toggle('stale', !fresh);
+    const d = hw.data;
+    if (!d) return;
+
+    const L = $('hw-left');
+    const c = d.cpu;
+    const cpuRow = hwRow(L, 'cpu'), memRow = hwRow(L, 'mem');
+    hwSet(cpuRow, T('PROCESSOR'), fmtPct(c.load), c.load,
+      c.name + (c.cores ? '  //  ' + T('{n} THREADS', { n: c.cores }) : ''), c.load >= 90);
+    const m = d.mem;
+    const mp = m.total ? (m.used / m.total) * 100 : null;
+    hwSet(memRow, T('MEMORY'), fmtPct(mp), mp, fmtBytes(m.used) + ' / ' + fmtBytes(m.total), mp >= 90);
+    const keep = new Set();
+    const gpuRows = d.gpus.map((g, i) => {
+      const bits = [g.name];
+      if (g.temp != null) bits.push(fmtTemp(g.temp));
+      if (g.vram != null) bits.push(T('VRAM') + ' ' + fmtBytes(g.vram) + (g.vramTotal ? ' / ' + fmtBytes(g.vramTotal) : ''));
+      if (g.power != null) bits.push(Math.round(g.power) + ' W');
+      keep.add('gpu' + i);
+      const row = hwRow(L, 'gpu' + i);
+      hwSet(row, gpuName(i, d.gpus.length), fmtPct(g.load), g.load, bits.filter(Boolean).join('  //  '), g.load >= 90 || g.temp >= 85);
+      return row;
+    });
+    hwPrune(L, 'gpu', keep);
+    const k = d.disk;
+    const diskRow = hwRow(L, 'disk');
+    hwSet(diskRow, T('DISK ACTIVITY'), fmtPct(k.busy), k.busy, '', k.busy >= 90);
+    for (const row of [cpuRow, memRow].concat(gpuRows, [diskRow])) L.appendChild(row); // fixed order
+
+    setText($('hw-temp'), d.temp == null ? T('UNAVAILABLE') : fmtTemp(d.temp));
+    setText($('hw-net'), T('IN') + ' ' + fmtBytes(d.net.down) + '/S  //  ' + T('OUT') + ' ' + fmtBytes(d.net.up) + '/S');
+    setText($('hw-up'), d.uptime == null ? '--' : fmtDuration(d.uptime * 1000));
+
+    const R = $('hw-drives');
+    const dk = new Set();
+    for (const dr of k.drives) {
+      const key = 'dr' + dr.name.replace(/[^A-Za-z0-9]/g, '');
+      dk.add(key);
+      const p = dr.total ? (dr.used / dr.total) * 100 : null;
+      hwSet(hwRow(R, key, 'hw-drive'), dr.name + (dr.label ? '  ' + dr.label.toUpperCase() : ''),
+        fmtBytes(dr.used) + ' / ' + fmtBytes(dr.total) + '  ' + fmtPct(p), p, '', p >= 90);
+    }
+    hwPrune(R, 'dr', dk);
+  }
+
+  // CPU as bars, the busiest GPU as a line on top.
+  function drawHwSpark(c) {
+    const ctx = c.getContext('2d'), k = dpr();
+    fitCanvas(c);
+    const W = c.width, H = c.height;
+    const ink = state.colors.ink, accent = state.colors.accent;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(' + ink + ',0.12)';
+    for (let g = 1; g < 4; g++) ctx.fillRect(0, Math.round(H * g / 4), W, k);
+    const n = hw.max, bw = W / n, off = n - hw.hist.length;
+    ctx.fillStyle = 'rgba(' + ink + ',0.5)';
+    hw.hist.forEach((s, i) => {
+      const h = Math.max(k, (clamp(s.cpu, 0, 100) / 100) * (H - 2 * k));
+      ctx.fillRect((off + i) * bw, H - h, Math.max(k, bw - k), h);
+    });
+    if (hw.hist.length > 1) {
+      ctx.strokeStyle = 'rgb(' + accent + ')';
+      ctx.lineWidth = 2 * k;
+      ctx.beginPath();
+      hw.hist.forEach((s, i) => {
+        const x = (off + i + 0.5) * bw, y = H - k - (clamp(s.gpu, 0, 100) / 100) * (H - 2 * k);
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(' + ink + ',0.4)';
+    ctx.fillRect(0, H - k, W, k);
+  }
+
   hooks.intel = {
     sub(id) {
       if (id === 'audio') renderAudioLog();
       else if (id === 'pod') renderPodLog();
+      else if (id === 'hw') {
+        hw.next = 0;
+        renderHardware();
+      }
     },
     refresh() {
       if (nav.sel === 'now') updateIntel('pm-');
@@ -4352,6 +4710,7 @@
     },
     frame() {
       if (nav.sel === 'now') drawIntelViz($('pm-viz'));
+      else if (nav.sel === 'hw') drawHwSpark($('hw-spark'));
     }
   };
 
@@ -5371,6 +5730,8 @@
     { label: K('SCANLINES AND GRAIN'), field: 'scanlines', opts: [[true, K('ON')], [false, K('OFF')]] },
     { label: K('GLITCH EFFECT'), field: 'glitch', opts: [[true, K('ON')], [false, K('OFF')]] },
     { label: K('MOUSE PARALLAX'), field: 'parallax', opts: [[true, K('ON')], [false, K('OFF')]] },
+    { label: K('PC STATS STRIP'), field: 'hwStrip', opts: [[true, K('ON')], [false, K('OFF')]] },
+    { label: K('HUB HARDWARE MONITOR'), field: 'hwHub', opts: [['auto', K('WHEN CHARACTER IS OFF')], ['on', K('ALWAYS')], ['off', K('HIDDEN')]] },
     { label: K('RETURN TO HUB WHEN IDLE'), field: 'hubReturn', opts: [[0, K('NEVER')], [60, K('1 MIN')], [120, K('2 MIN')], [300, K('5 MIN')], [600, K('10 MIN')]] }
   ];
 
@@ -5877,6 +6238,7 @@
       planner.tick(now);
     }
     linkTick(now);
+    hwTick(now);
     unitTick(now);
     refreshPanel(now);
     placeTick(now);

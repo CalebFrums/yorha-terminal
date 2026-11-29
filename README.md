@@ -16,7 +16,7 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 | --- | --- |
 | **MAP** | Drag the globe and click locations to survey them |
 | **QUESTS** | Time progress, your own daily orders checklist, a calendar with alerts, a weekly schedule, a focus timer, and optional wellness reminders |
-| **INTEL** | Now playing with music buttons, an audio log and the Pod archive |
+| **INTEL** | Now playing with music buttons, HARDWARE (live PC stats, needs [YoRHa Helper](#yorha-helper-optional)), an audio log and the Pod archive |
 | **ARCHIVE** | A character grid. Click a record to put it on the desktop, or set it as your unit |
 | **UNIT** | Look after your character, Tamagotchi style. Bond unlocks accessories; outfits switch freely |
 | **HACKING** | BREACH, a 3D intrusion drill built on three.js. Also INTERCEPT, LOGIC LOCK and your records |
@@ -40,6 +40,7 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 - WEEKLY SCHEDULE: a timetable of your week. Click an empty slot to add an activity; a line marks the current time
 - A desktop agenda above the hub panel (never over the character): this week, what is on now, what is next and coming entries. It shows when something is planned, always, or never
 - Titles are typed on an on-screen keyboard with a layout for each language (English QWERTY, German QWERTZ, French AZERTY, Spanish and Portuguese with their accents, Russian Cyrillic, Japanese kana, Korean Hangul, Chinese pinyin, plus extra accents and symbols), because Wallpaper Engine sends no key presses to wallpapers. With YoRHa Helper you can use your real keyboard
+- PC stats by [SmolinskiP](https://github.com/SmolinskiP): INTEL > HARDWARE shows processor, memory, each graphics card (temperature and power on NVIDIA cards), disk activity, drive space, network, system temperature, uptime and a 2-minute load history. A compact strip sits under every place screen, and a HARDWARE // MONITOR box can sit above the Pod log on the hub. Needs YoRHa Helper 6
 - 9 languages: English, 简体中文, 日本語, 한국어, Русский, Deutsch, Français, Español, Português (Brasil)
 
 ## YoRHa Helper (optional)
@@ -49,6 +50,7 @@ Wallpaper Engine lets a wallpaper see what is playing but not control it, it sen
 - **Music buttons**: INTEL's previous, play/pause and next press the Windows media keys, so Spotify, browsers and most players respond
 - **Real keyboard typing**: TYPE ON PC KEYBOARD in the calendar and schedule editors opens a small text box. You type there with your own keyboard, and input methods for Chinese, Japanese and Korean work too. It never reads keys typed anywhere else
 - **APPS (program shortcuts)**: ADD SHORTCUT opens the helper's own Windows file window, where you choose a program, a game shortcut or a file; the helper keeps the list (`shortcuts.txt`, at most 24). The wallpaper shows names and icons and can only ask the helper to open, rename, move or remove an entry by its id: it never sends a path or a command line, so no page can make the helper start anything you did not choose. It opens at most one program a second, ten a minute. Needs version 4 or newer
+- **PC stats** (idea and first version by [SmolinskiP](https://github.com/SmolinskiP)): INTEL > HARDWARE, the strip under every place screen and the hub box. Readings come from Windows performance counters (and `nvidia-smi` on NVIDIA cards), taken every 2 s and only while one of these views is on screen; after 30 s without a request the helper stops reading. Graphics cards are listed through DXGI, so each shows its real name and memory size. "System temp" is the ACPI thermal zone, not the CPU package sensor (that needs admin rights or a driver). Needs version 6 or newer
 
 **Setup** (the same steps are inside the wallpaper under SYSTEM > YORHA HELPER):
 
@@ -61,15 +63,16 @@ Updating from an older copy: replace the files in your folder and double-click `
 
 | Version | What changed |
 | --- | --- |
+| 6 | PC stats, contributed by [SmolinskiP](https://github.com/SmolinskiP) in [#1](https://github.com/CalebFrums/yorha-terminal/pull/1): `POST /yorha/stats` (pairing key needed, like every command) returns the latest reading from a background runspace that samples only while asked in the last 30 s. Adapters come from DXGI (no software renderer), load per adapter from the `GPU Engine` counters, temperature and power from `nvidia-smi` every 6 s. `ping` reports `"stats": true` |
 | 5 | Each window (pairing box, text box, file window) runs on its own STA thread, and the request loop watches every connection with `Socket.Select`. While a window is open, pings, music keys and shortcuts still answer at once, so a website that opens the pairing box can no longer hold the helper up. One window of each kind at a time (a second request gets `429 busy`/`wait`); a window closes as soon as the page that asked for it hangs up (a wallpaper reload, an aborted request); headers must arrive within 3 s (at most 16 half-read connections, the oldest is dropped). The text and pairing boxes are modeless and are never activated by their own thread, even when Windows would allow it. Fixed: version 4 never closed a forgotten file window that had not been clicked (`GetLastActivePopup` finds nothing for a dialog that was never active). `ping` reports `"threads": true`, and the wallpaper then stops holding requests back while a window is open |
 | 4 | APPS (program shortcuts). Window headings and buttons are always the helper's own words (pages pick only the editor and the language); no more Alt-tap focus grab; rate limits use UTC; a damaged shortcut list cannot stop it from starting |
 | 3 | Pairing: the wallpaper's requests carry `Origin: null`, which any website can also send from a sandboxed frame, so every command needs a key handed out by the pairing box |
 
 `Uninstall-YoRHaHelper.cmd` stops it, removes it from startup and deletes the pairing key and the shortcut list; then delete the folder. `Start-YoRHaHelper.cmd` runs it once without adding it to startup. `YoRHaHelper.ps1 -Forget` cancels every pairing key at once. It is one readable PowerShell script (open it in Notepad) with no install, no admin rights and no extra downloads.
 
-**Privacy.** The helper listens on `127.0.0.1:47823`, which only programs on your PC can reach. It never connects to the internet and keeps no log. It writes two small files in `%LOCALAPPDATA%\YoRHa Helper`: `keys.txt` (the pairing key) and `shortcuts.txt` (the name and location of each shortcut you added). It obeys only a wallpaper you paired with it: a website never sees the code, so it cannot press keys, open the text box or start programs. A website can open the pairing box, but only one at a time, and three tries that are not completed lock pairing for 10 minutes. The text box and pairing box come up on top but never take the keyboard by themselves (click one to type), and their headings and buttons are the helper's own words. The file window is Windows' own and may come to the front, but it only ever returns a file that exists. The wallpaper keeps your calendar, schedule and unit on your PC (Wallpaper Engine's local storage) and sends nothing to any server.
+**Privacy.** The helper listens on `127.0.0.1:47823`, which only programs on your PC can reach. It never connects to the internet and keeps no log. It writes two small files in `%LOCALAPPDATA%\YoRHa Helper`: `keys.txt` (the pairing key) and `shortcuts.txt` (the name and location of each shortcut you added). It obeys only a wallpaper you paired with it: a website never sees the code, so it cannot press keys, open the text box, start programs or read the PC stats. A website can open the pairing box, but only one at a time, and three tries that are not completed lock pairing for 10 minutes. The text box and pairing box come up on top but never take the keyboard by themselves (click one to type), and their headings and buttons are the helper's own words. The file window is Windows' own and may come to the front, but it only ever returns a file that exists. The wallpaper keeps your calendar, schedule and unit on your PC (Wallpaper Engine's local storage) and sends nothing to any server.
 
-**The pairing key and other wallpapers.** Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you install could read YoRHa Terminal's pairing key. With it, a page can do only what YoRHa Terminal does: press the media keys, open the text box (with the helper's own heading, and it only gets what you type into that box), and open, rename, move or remove entries of your shortcut list. It cannot add a program to the list, name a file or run a command. Run `YoRHaHelper.ps1 -Forget` (or Uninstall) to cancel every key, then pair again.
+**The pairing key and other wallpapers.** Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you install could read YoRHa Terminal's pairing key. With it, a page can do only what YoRHa Terminal does: press the media keys, open the text box (with the helper's own heading, and it only gets what you type into that box), open, rename, move or remove entries of your shortcut list, and read the PC stats. It cannot add a program to the list, name a file or run a command. Run `YoRHaHelper.ps1 -Forget` (or Uninstall) to cancel every key, then pair again.
 
 ## Demo notes
 
@@ -109,11 +112,15 @@ To use it in Wallpaper Engine, subscribe on the Workshop. Or open the editor, cr
 | `index.html`, `style.css`, `main.js` | The terminal, its panels, places and settings |
 | `games.js`, `breach3d.js` | HACKING drills (BREACH uses `vendor/three.min.js`, MIT) |
 | `planner.js` | CALENDAR, WEEKLY SCHEDULE, alerts, the desktop agenda and the on-screen keyboard |
-| `helper/` | YoRHa Helper: music buttons, real-keyboard typing and program shortcuts (optional, runs on your PC only) |
+| `helper/` | YoRHa Helper: music buttons, real-keyboard typing, program shortcuts and PC stats (optional, runs on your PC only) |
 | `podlines.js` | The Pod's dialogue banks |
 | `i18n.js`, `i18n/*.txt`, `lang/*.js` | Translations. Edit `i18n/<code>.txt`, then run `node tools/build_i18n.mjs` |
 | `project.json` | Wallpaper Engine project and its properties |
 | `tools/` | Dev helpers: translation build, the preview GIF capture, the BREACH test page |
+
+## Credits
+
+- **PC stats** (INTEL > HARDWARE, the stats strip, the hub hardware monitor and YoRHa Helper's stats reader, with translations into all 8 languages): idea and first version by [SmolinskiP](https://github.com/SmolinskiP), [#1](https://github.com/CalebFrums/yorha-terminal/pull/1). Thank you!
 
 ## License
 
