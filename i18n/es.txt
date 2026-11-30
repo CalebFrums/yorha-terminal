@@ -133,13 +133,14 @@ BRECHA // MEJORES PARTIDAS
 INTERCEPCIÓN // MEJORES PARTIDAS
 CERROJO LÓGICO // MÁS RÁPIDOS
 AÑADIR ACCESO
+AÑADIR WEB
 COMPROBAR DE NUEVO
-HAZ CLIC EN UN ACCESO PARA ABRIRLO // EDITAR PARA RENOMBRARLO, MOVERLO O QUITARLO // AÑADIR ACCESO ABRE UNA VENTANA DE YORHA HELPER DONDE ELIGES EL PROGRAMA
+HAZ CLIC EN UN ACCESO PARA ABRIRLO // EDITAR PARA RENOMBRARLO, MOVERLO, QUITARLO O CAMBIAR SU ICONO // AÑADIR ACCESO ABRE UNA VENTANA DE YORHA HELPER DONDE ELIGES UN PROGRAMA O SCRIPT, AÑADIR WEB UNA DONDE ESCRIBES LA DIRECCIÓN
 APPS // CÓMO FUNCIONA
 Un fondo no puede iniciar programas por sí solo. APPS le pide a YoRHa Helper, versión 4 o posterior, que los abra por ti. Los pasos de instalación están en SISTEMA > YORHA HELPER.
-Cada acceso lo añades en una ventana del propio YoRHa Helper: un programa, un acceso directo del escritorio o del menú Inicio (también juegos) o cualquier archivo. El helper guarda la lista en este PC.
-El fondo solo le pide al helper que abra una entrada de esa lista. Nunca envía un nombre de archivo ni un comando, así que ninguna página web puede hacer que el helper inicie algo que no elegiste.
-EDITAR renombra, mueve o quita un acceso. Uninstall-YoRHaHelper.cmd borra toda la lista.
+Cada acceso lo añades en una ventana del propio YoRHa Helper: un programa, un acceso directo del escritorio o del menú Inicio (también juegos), un script (.cmd, .bat, .ps1) o cualquier archivo. Desde la versión 8, AÑADIR WEB abre un cuadro donde escribes una dirección. El helper guarda la lista en este PC.
+El fondo solo le pide al helper que abra una entrada de esa lista. Nunca envía un nombre de archivo, una dirección ni un comando, así que ninguna página web puede hacer que el helper inicie algo que no elegiste.
+EDITAR renombra, mueve o quita un acceso; desde la versión 8 también cambia el icono y ejecuta un script sin ventana. Uninstall-YoRHaHelper.cmd borra toda la lista.
 REGISTROS DE PERSONAJES
 GUARDADO EN ESTE PC // CAMBIAR LA MISMA PROPIEDAD EN WALLPAPER ENGINE LO SUSTITUYE
 INTERFAZ
@@ -166,7 +167,7 @@ GLORIA A LA HUMANIDAD
 YORHA HELPER // AVISO
 YoRHa Helper es un programa pequeño y opcional de la página de GitHub de este fondo (github.com/CalebFrums/yorha-terminal, carpeta helper). Lo descargas e inicias tú; el fondo no puede instalar nada.
 Con este interruptor encendido, el fondo habla con él solo en este PC (127.0.0.1) para tres cosas: pulsar las teclas multimedia de Windows cuando haces clic en anterior, reproducir/pausa o siguiente en INTELIGENCIA, abrir un cuadro de texto cuando eliges ESCRIBIR CON EL TECLADO, y abrir los accesos a programas que elegiste en APPS.
-Privacidad: no se envía nada a internet ni al autor. El helper no guarda registros; los únicos archivos que escribe contienen su clave de vinculación y tu lista de accesos. Solo lee lo que escribes en su propio cuadro de texto, solo abre programas que elegiste en su propia ventana y solo obedece a un fondo que hayas vinculado. Tu calendario y tu horario se quedan en este PC.
+Privacidad: no se envía nada al autor. El helper no guarda registros; los únicos archivos que escribe contienen su clave de vinculación, tu lista de accesos y sus iconos. Solo se conecta para obtener el icono de una web que añades a APPS. Solo lee lo que escribes en su propio cuadro de texto, solo abre programas que elegiste en su propia ventana y solo obedece a un fondo que hayas vinculado. Tu calendario y tu horario se quedan en este PC.
 Con el interruptor apagado, el fondo nunca contacta con el helper. Puedes volver a apagarlo aquí cuando quieras.
 Los pasos de instalación están en SISTEMA > YORHA HELPER.
 CANCELAR
@@ -296,12 +297,16 @@ ESTA COPIA ESTÁ DESACTUALIZADA // VUELVE A DESCARGAR YORHAHELPER.ZIP Y EJECUTA 
 PULSA VINCULAR PARA CONECTAR ESTE FONDO
 APPS NECESITA YORHA HELPER 4 // VUELVE A DESCARGAR YORHAHELPER.ZIP (SISTEMA > YORHA HELPER)
 ESPERA UN MOMENTO Y VUELVE A INTENTARLO
+AÑADIR WEB NECESITA YORHA HELPER 8 // DESCARGA DE NUEVO YORHAHELPER.ZIP (SISTEMA > YORHA HELPER)
 LA LISTA ESTÁ LLENA // QUITA PRIMERO UN ACCESO
+ESCRIBE LA DIRECCIÓN EN LA VENTANA DE YORHA HELPER
 ELIGE UN PROGRAMA EN LA VENTANA DE YORHA HELPER
 YA ESTÁ EN LA LISTA
+WEB AÑADIDA // OBTENIENDO SU ICONO
 ACCESO AÑADIDO
 Acceso añadido a APPS.
 NO SE ELIGIÓ NADA
+NO ES UNA DIRECCIÓN WEB // INTÉNTALO DE NUEVO
 ARCHIVO NO ENCONTRADO // EDITAR PARA QUITARLO
 ABRIENDO // {name}
 Solicitud de programa enviada: {name}.
@@ -309,6 +314,18 @@ DEMASIADOS A LA VEZ // ESPERA UN MOMENTO
 WINDOWS NO PUDO ABRIRLO
 NO SE GUARDÓ // INTÉNTALO DE NUEVO
 QUITADO DE LA LISTA // EL PROGRAMA EN SÍ NO SE TOCA
+CAMBIAR ICONO
+ICONO AUTO
+ICONO CAMBIADO
+ESE ARCHIVO NO TIENE NINGUNA IMAGEN ÚTIL
+ELIGE UNA IMAGEN EN LA VENTANA DE YORHA HELPER
+OBTENIENDO EL ICONO DE LA WEB
+ICONO RESTABLECIDO
+SIN VENTANA
+EL SCRIPT SE EJECUTA SIN VENTANA
+EL SCRIPT ABRE UNA VENTANA
+SIN CAMBIOS
+CONFÍRMALO EN LA VENTANA DE YORHA HELPER
 AÚN NO HAY ACCESOS // AÑÁDELOS EN APPS
 {n} MÁS EN APPS
 HAZ CLIC EN UN ACCESO PARA ABRIRLO
@@ -416,7 +433,7 @@ Cursor: tu movimiento crea ráfagas. Calma: aire quieto. Tormenta: un vendaval c
 VACIAR CAMPO
 Dejar que todas las flores se marchiten y empezar de nuevo.
 ACCESOS
-Haz clic en un acceso para abrirlo. AÑADIR ACCESO te deja elegir un programa en una ventana de YoRHa Helper.
+Haz clic en un acceso para abrirlo. AÑADIR ACCESO te deja elegir un programa o script en una ventana de YoRHa Helper, AÑADIR WEB escribir allí una dirección.
 CÓMO FUNCIONA
 Lo que YoRHa Helper hace con tus accesos y lo que nunca hace.
 DIAGNÓSTICO
@@ -953,6 +970,8 @@ MES
 REPETIR
 ALERTA
 POSICIÓN
+ICONO
+VENTANA
 ENTRE SEMANA
 FIN DE SEMANA
 TODOS LOS DÍAS

@@ -1436,6 +1436,20 @@
         const n = ed.ord.count;
         if (n > 1) rows.appendChild(edRow(K('POSITION'), stepper(() => v.pos, (d) => { v.pos = Math.max(0, Math.min(n - 1, v.pos + d)); },
           (p) => (p + 1) + ' / ' + n), 'span2'));
+        // An APPS shortcut with YoRHa Helper 8: its icon, and for a script whether it opens a window. Both act at once
+        // (they are not part of SAVE); what happened shows as the tip under the title.
+        const tools = kind === 'app' ? ed.ord.tools : null;
+        if (tools) {
+          const owner = ed.ord;
+          const tip = (s) => {
+            if (!ed.open || ed.ord !== owner) return; // the answer came after this editor closed
+            ed.tip = s;
+            refreshRows();
+            renderTitle();
+          };
+          rows.appendChild(edRow(K('ICON'), chips(tools.icon, () => false, (x) => tools.iconDo(x, tip)), 'span2'));
+          if (tools.window) rows.appendChild(edRow(K('WINDOW'), chips(tools.window.opts, () => tools.window.on, () => tools.window.toggle(tip))));
+        }
       } else {
         const ws = weekStart();
         const dayOpts = Array.from({ length: 7 }, (_, i) => [(ws + i) % 7, DOW[(ws + i) % 7]]);
@@ -1691,7 +1705,8 @@
         ed.ord = o;
         openEditor('order', o.isNew ? null : o);
       },
-      // An APPS shortcut: o = { title, pos, count, save(title, pos) -> '' or a reason, remove() }.
+      // An APPS shortcut: o = { title, pos, count, save(title, pos) -> '' or a reason, remove(), tools? }, where tools
+      // (YoRHa Helper 8) = { icon: chip options, iconDo(value, tip), window?: { opts, on, toggle(tip) } }.
       editApp: (o) => {
         ed.ord = o;
         openEditor('app', o);
