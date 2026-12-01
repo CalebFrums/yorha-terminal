@@ -1576,7 +1576,7 @@ function Invoke-Request($cl, [int]$end) {
     } else {
       $wt = Get-WebText ((Get-Query $query 'lang').ToLowerInvariant())
       if ($DryRun) { Write-Host '[DRY] opening the website box' }
-      $job = [YoRHaHelperUi]::Ask($wt[0], '', 2048, $wt[1], $wt[2], '', '', 180)
+      $job = [YoRHaHelperUi]::Ask($wt[0], '', 2048, $wt[1], $wt[2], '', '', 180, $wt[3], 40)
       Start-Window $cl 'web' $job
     }
   } elseif ($method -eq 'POST' -and $path -match '^/yorha/apps/(open|rename|move|remove|icon|autoicon|hidden)$') {
