@@ -133,13 +133,12 @@ DURCHBRUCH // BESTE LÄUFE
 ABFANGEN // BESTE LÄUFE
 LOGIKSCHLOSS // SCHNELLSTE
 VERKNÜPFUNG HINZUFÜGEN
-WEBSEITE HINZUFÜGEN
 ERNEUT PRÜFEN
-KLICKE EINE VERKNÜPFUNG, UM SIE ZU ÖFFNEN // MIT BEARBEITEN UMBENENNEN, VERSCHIEBEN, ENTFERNEN ODER DAS SYMBOL ÄNDERN // VERKNÜPFUNG HINZUFÜGEN ÖFFNET EIN FENSTER VON YORHA HELPER, IN DEM DU EIN PROGRAMM ODER SKRIPT WÄHLST, WEBSEITE HINZUFÜGEN EINES, IN DAS DU DIE ADRESSE EINGIBST
+KLICKE EINE VERKNÜPFUNG, UM SIE ZU ÖFFNEN // MIT BEARBEITEN UMBENENNEN, VERSCHIEBEN, ENTFERNEN ODER DAS SYMBOL ÄNDERN // VERKNÜPFUNG HINZUFÜGEN ÖFFNET EIN FENSTER VON YORHA HELPER, IN DEM DU EIN PROGRAMM ODER SKRIPT WÄHLST
 APPS // SO FUNKTIONIERT ES
 Ein Hintergrund kann von sich aus keine Programme starten. APPS bittet YoRHa Helper (ab Version 4), sie für dich zu öffnen. Die Einrichtung steht unter SYSTEM > YORHA HELPER.
-Jede Verknüpfung fügst du in einem Fenster von YoRHa Helper selbst hinzu: ein Programm, eine Verknüpfung vom Desktop oder aus dem Startmenü (auch Spiele), ein Skript (.cmd, .bat, .ps1) oder eine beliebige Datei. Ab Version 8 öffnet WEBSEITE HINZUFÜGEN ein Feld, in das du eine Adresse eingibst. Der Helper speichert die Liste auf diesem PC.
-Der Hintergrund bittet den Helper nur, einen Eintrag aus dieser Liste zu öffnen. Er sendet nie einen Dateinamen, eine Adresse oder einen Befehl, daher kann keine Webseite den Helper etwas starten lassen, das du nicht gewählt hast.
+Jede Verknüpfung fügst du in einem Fenster von YoRHa Helper selbst hinzu: ein Programm, eine Verknüpfung vom Desktop oder aus dem Startmenü (auch Spiele), ein Skript (.cmd, .bat, .ps1) oder eine beliebige Datei. Der Helper speichert die Liste auf diesem PC.
+Der Hintergrund bittet den Helper nur, einen Eintrag aus dieser Liste zu öffnen. Er sendet nie einen Dateinamen oder einen Befehl, daher kann keine Webseite den Helper etwas starten lassen, das du nicht gewählt hast.
 BEARBEITEN benennt eine Verknüpfung um, verschiebt oder entfernt sie; ab Version 8 ändert es auch das Symbol und startet ein Skript ohne Fenster. Uninstall-YoRHaHelper.cmd löscht die ganze Liste.
 CHARAKTERE
 AUF DIESEM PC GESPEICHERT // DIESELBE EIGENSCHAFT IN WALLPAPER ENGINE ZU ÄNDERN ERSETZT ES
@@ -167,7 +166,7 @@ RUHM DER MENSCHHEIT
 YORHA HELPER // HINWEIS
 YoRHa Helper ist ein kleines, optionales Programm von der GitHub-Seite dieses Hintergrunds (github.com/CalebFrums/yorha-terminal, Ordner helper). Du lädst es selbst herunter und startest es selbst; der Hintergrund kann nichts installieren.
 Ist dieser Schalter an, spricht der Hintergrund nur auf diesem PC (127.0.0.1) mit ihm, und zwar für drei Dinge: Er drückt die Windows-Medientasten, wenn du in INFOS auf Zurück, Wiedergabe/Pause oder Weiter klickst, er öffnet ein Textfeld, wenn du MIT PC-TASTATUR TIPPEN wählst, und er öffnet die Programmverknüpfungen, die du in APPS gewählt hast.
-Datenschutz: Nichts wird an den Autor gesendet. Der Helper führt kein Protokoll; die einzigen Dateien, die er schreibt, enthalten seinen Kopplungsschlüssel, deine Liste von Verknüpfungen und deren Symbole. Online geht er nur, um das Symbol einer Webseite zu laden, die du zu APPS hinzufügst. Er liest nur, was du in sein eigenes Textfeld tippst, öffnet nur Programme, die du in seinem eigenen Fenster gewählt hast, und gehorcht nur einem Hintergrund, den du mit ihm gekoppelt hast. Kalender und Wochenplan bleiben auf diesem PC.
+Datenschutz: Nichts wird ins Internet oder an den Autor gesendet. Der Helper führt kein Protokoll; die einzigen Dateien, die er schreibt, enthalten seinen Kopplungsschlüssel, deine Liste von Verknüpfungen und deren Symbole. Er liest nur, was du in sein eigenes Textfeld tippst, öffnet nur Programme, die du in seinem eigenen Fenster gewählt hast, und gehorcht nur einem Hintergrund, den du mit ihm gekoppelt hast. Kalender und Wochenplan bleiben auf diesem PC.
 Ist der Schalter aus, nimmt der Hintergrund nie Kontakt mit dem Helper auf. Du kannst ihn hier jederzeit wieder ausschalten.
 Die Einrichtungsschritte stehen unter SYSTEM > YORHA HELPER.
 ABBRECHEN
@@ -297,16 +296,12 @@ DIESE KOPIE IST VERALTET // YORHAHELPER.ZIP NEU HERUNTERLADEN, DANN INSTALL-YORH
 KOPPELN DRÜCKEN, UM DIESEN HINTERGRUND ZU VERBINDEN
 APPS BRAUCHT YORHA HELPER 4 // YORHAHELPER.ZIP NEU HERUNTERLADEN (SYSTEM > YORHA HELPER)
 KURZ WARTEN, DANN ERNEUT VERSUCHEN
-WEBSEITE HINZUFÜGEN BRAUCHT YORHA HELPER 8 // YORHAHELPER.ZIP NEU LADEN (SYSTEM > YORHA HELPER)
 DIE LISTE IST VOLL // ENTFERNE ZUERST EINE VERKNÜPFUNG
-GIB DIE ADRESSE IM FENSTER VON YORHA HELPER EIN
 WÄHLE IM FENSTER VON YORHA HELPER EIN PROGRAMM
 SCHON IN DER LISTE
-WEBSEITE HINZUGEFÜGT // SYMBOL WIRD GELADEN
 VERKNÜPFUNG HINZUGEFÜGT
 Verknüpfung zu APPS hinzugefügt.
 NICHTS GEWÄHLT
-KEINE WEBSEITENADRESSE // ERNEUT VERSUCHEN
 DATEI NICHT GEFUNDEN // MIT BEARBEITEN ENTFERNEN
 WIRD GEÖFFNET // {name}
 Programmanfrage gesendet: {name}.
@@ -319,7 +314,6 @@ AUTO-SYMBOL
 SYMBOL GEÄNDERT
 DIESE DATEI ENTHÄLT KEIN NUTZBARES BILD
 WÄHLE IM FENSTER VON YORHA HELPER EIN BILD
-SYMBOL DER WEBSEITE WIRD GELADEN
 SYMBOL ZURÜCKGESETZT
 OHNE FENSTER
 DAS SKRIPT LÄUFT OHNE FENSTER
@@ -433,7 +427,7 @@ Cursor: deine Bewegung erzeugt Böen. Ruhig: stille Luft. Sturm: ständiger Wind
 FELD LEEREN
 Alle Blumen welken lassen und neu beginnen.
 VERKNÜPFUNGEN
-Klicke eine Verknüpfung, um sie zu öffnen. Mit VERKNÜPFUNG HINZUFÜGEN wählst du in einem Fenster von YoRHa Helper ein Programm oder Skript, mit WEBSEITE HINZUFÜGEN gibst du dort eine Adresse ein.
+Klicke eine Verknüpfung, um sie zu öffnen. Mit VERKNÜPFUNG HINZUFÜGEN wählst du in einem Fenster von YoRHa Helper ein Programm oder Skript.
 SO FUNKTIONIERT ES
 Was YoRHa Helper mit deinen Verknüpfungen macht und was er nie tut.
 DIAGNOSE

@@ -1442,7 +1442,8 @@
         if (tools) {
           const owner = ed.ord;
           const tip = (s) => {
-            if (!ed.open || ed.ord !== owner) return; // the answer came after this editor closed
+            // The answer came after this editor closed (perhaps a calendar editor is open now).
+            if (!ed.open || ed.kind !== 'app' || ed.ord !== owner) return;
             ed.tip = s;
             refreshRows();
             renderTitle();
@@ -1713,6 +1714,7 @@
       },
       leave: closeEditor,
       helperChanged: () => { if (ed.open) syncKb(); },
+      appToolsChanged: () => { if (ed.open && ed.kind === 'app') refreshRows(); }, // ICON / WINDOW answered
       showHub: () => renderAgenda(Date.now(), true) // back on the desktop: lay the agenda out while it is visible
     };
   };

@@ -13,17 +13,15 @@ What it does
     shortcut or a file. ADD SHORTCUT opens the helper's own Windows file window, where you
     choose it; the helper keeps the list. The wallpaper can only ask it to open an entry
     from that list, never name a file or a command itself.
-    Version 8 adds more kinds of shortcut:
-    - Websites: ADD WEBSITE opens the helper's own box, where you type the address (for
-      example youtube.com) and, if you like, a name for it (empty: the site's name, such as
-      youtube.com). It opens in your default browser, and the helper fetches that site's
-      icon once.
+    Version 8 (by SmolinskiP) adds:
     - Scripts: .cmd, .bat and .ps1 files run (a .ps1 added now no longer opens in Notepad;
       one added with an older version keeps opening as before). EDIT > NO WINDOW runs one
       without a console window, after you confirm it in a helper box that names the file.
     - Your own icon for any shortcut: EDIT > CHANGE ICON opens the helper's file window for
       a picture (PNG, JPEG, GIF, BMP), an .ico, or a program whose icon you want.
       AUTO ICON goes back to the automatic one.
+    The helper does not add websites: it never goes online, and your browser's bookmarks
+    already do that job.
   - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip
     under every place screen and the hub box show processor, memory, graphics, disks,
     network, temperature and uptime. They are read from Windows performance counters (and
@@ -57,22 +55,20 @@ Updating from an older copy
   stay valid.
   Version 7 shows graphics temperature on AMD and Intel cards too, not only NVIDIA, and
   counts the shared memory that integrated graphics use. Pairings and shortcuts stay valid.
-  Version 8 adds websites, scripts and your own icons in APPS. Pairings and shortcuts stay
-  valid. (Going back to an older version drops websites and scripts set to NO WINDOW from
-  the list.)
+  Version 8 adds scripts and your own icons in APPS (by SmolinskiP). Pairings and
+  shortcuts stay valid. (Going back to an older version drops .ps1 scripts added with
+  version 8 and scripts set to NO WINDOW from the list.)
 
 Privacy
   - It listens on 127.0.0.1:47823, which only programs on this PC can reach.
-  - It keeps no log. It connects to the internet only when you add a website or press
-    AUTO ICON on one: it then asks that one site for its start page and icon, and nothing
-    else. Without websites in APPS it never connects anywhere. A site on the internet
-    cannot send it to this PC or your local network (by a redirect or an icon link).
+  - It never connects to the internet and keeps no log.
   - It writes in %LOCALAPPDATA%\YoRHa Helper: keys.txt (the pairing key), shortcuts.txt (the
-    name and location or address of each shortcut you added) and the icons folder (one small
-    picture per website or custom icon). Uninstall-YoRHaHelper.cmd deletes them all.
+    name and location of each shortcut you added) and the icons folder (a small copy of each
+    icon you chose with CHANGE ICON). Uninstall-YoRHaHelper.cmd deletes them all.
   - It reads only what you type into its own text box, never keys typed anywhere else.
-  - It opens only programs, scripts and files you chose in its own file window and websites
-    you typed into its own box, and at most one a second (ten a minute).
+  - It opens only programs, scripts and files you chose in its own file window, and at most
+    one a second (ten a minute). It runs a script without a window only after you confirm
+    that in its own box, which names the file.
   - Its text box and pairing box open on top but never take the keyboard by themselves:
     click one to type in it. So nothing can make a box pop up and catch keys you are typing
     in another program. (The file window is Windows' own and may come to the front, but it
@@ -81,8 +77,8 @@ Privacy
   - Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you
     install could read the pairing key. It could then do only what YoRHa Terminal does:
     press media keys, open the text box, open or change shortcuts from your list, and read the
-    PC stats. To cancel
-    every key, run "YoRHaHelper.ps1 -Forget" (or Uninstall), then pair again.
+    PC stats. It cannot add a program or name a file, and a script runs without a window only
+    if you confirm that in the helper's own box. To cancel every key, run "YoRHaHelper.ps1 -Forget" (or Uninstall), then pair again.
   - It obeys only a wallpaper you paired with it. A website cannot pair, because it never
     sees the code, so websites cannot press keys, open the box, open programs or read the
     PC stats. A website

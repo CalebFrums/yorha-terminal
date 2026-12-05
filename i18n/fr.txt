@@ -133,13 +133,12 @@ BRÈCHE // MEILLEURES PARTIES
 INTERCEPTION // MEILLEURES PARTIES
 VERROU LOGIQUE // LES PLUS RAPIDES
 AJOUTER UN RACCOURCI
-AJOUTER UN SITE
 VÉRIFIER À NOUVEAU
-CLIQUEZ SUR UN RACCOURCI POUR L'OUVRIR // MODIFIER POUR LE RENOMMER, LE DÉPLACER, LE RETIRER OU CHANGER SON ICÔNE // AJOUTER UN RACCOURCI OUVRE UNE FENÊTRE DE YORHA HELPER OÙ VOUS CHOISISSEZ UN PROGRAMME OU UN SCRIPT, AJOUTER UN SITE UNE FENÊTRE OÙ VOUS TAPEZ L'ADRESSE
+CLIQUEZ SUR UN RACCOURCI POUR L'OUVRIR // MODIFIER POUR LE RENOMMER, LE DÉPLACER, LE RETIRER OU CHANGER SON ICÔNE // AJOUTER UN RACCOURCI OUVRE UNE FENÊTRE DE YORHA HELPER OÙ VOUS CHOISISSEZ UN PROGRAMME OU UN SCRIPT
 APPLIS // FONCTIONNEMENT
 Un fond d'écran ne peut pas lancer de programmes de lui-même. APPLIS demande à YoRHa Helper, version 4 ou plus récente, de les ouvrir pour vous. Les étapes d'installation sont dans SYSTÈME > YORHA HELPER.
-Vous ajoutez chaque raccourci dans une fenêtre de YoRHa Helper lui-même : un programme, un raccourci du bureau ou du menu Démarrer (jeux compris), un script (.cmd, .bat, .ps1) ou n'importe quel fichier. Depuis la version 8, AJOUTER UN SITE ouvre une zone où vous tapez une adresse. Le helper garde la liste sur ce PC.
-Le fond d'écran demande seulement au helper d'ouvrir une entrée de cette liste. Il n'envoie jamais de nom de fichier, d'adresse ni de commande : aucune page web ne peut donc faire lancer au helper quelque chose que vous n'avez pas choisi.
+Vous ajoutez chaque raccourci dans une fenêtre de YoRHa Helper lui-même : un programme, un raccourci du bureau ou du menu Démarrer (jeux compris), un script (.cmd, .bat, .ps1) ou n'importe quel fichier. Le helper garde la liste sur ce PC.
+Le fond d'écran demande seulement au helper d'ouvrir une entrée de cette liste. Il n'envoie jamais de nom de fichier ni de commande : aucune page web ne peut donc faire lancer au helper quelque chose que vous n'avez pas choisi.
 MODIFIER renomme, déplace ou retire un raccourci ; depuis la version 8, il change aussi l'icône et lance un script sans fenêtre. Uninstall-YoRHaHelper.cmd efface toute la liste.
 FICHES DE PERSONNAGES
 ENREGISTRÉ SUR CE PC // MODIFIER LA MÊME PROPRIÉTÉ DANS WALLPAPER ENGINE LE REMPLACE
@@ -167,7 +166,7 @@ GLOIRE À L'HUMANITÉ
 YORHA HELPER // AVERTISSEMENT
 YoRHa Helper est un petit programme facultatif proposé sur la page GitHub de ce fond d'écran (github.com/CalebFrums/yorha-terminal, dossier helper). Vous le téléchargez et le lancez vous-même ; le fond d'écran ne peut rien installer.
 Quand ce bouton est activé, le fond d'écran lui parle sur ce PC uniquement (127.0.0.1), pour trois choses : appuyer sur les touches multimédia de Windows quand vous cliquez sur précédent, lecture/pause ou suivant dans RENSEIGNEMENTS, ouvrir une zone de texte quand vous choisissez TAPER AU CLAVIER DU PC, et ouvrir les raccourcis de programmes que vous avez choisis dans APPLIS.
-Confidentialité : rien n'est envoyé à l'auteur. Le helper ne tient aucun journal ; les seuls fichiers qu'il écrit contiennent sa clé d'association, votre liste de raccourcis et leurs icônes. Il ne se connecte que pour récupérer l'icône d'un site que vous ajoutez à APPLIS. Il ne lit que ce que vous tapez dans sa propre zone de texte, n'ouvre que les programmes choisis dans sa propre fenêtre et n'obéit qu'à un fond d'écran que vous avez associé. Votre calendrier et votre planning restent sur ce PC.
+Confidentialité : rien n'est envoyé sur Internet ni à l'auteur. Le helper ne tient aucun journal ; les seuls fichiers qu'il écrit contiennent sa clé d'association, votre liste de raccourcis et leurs icônes. Il ne lit que ce que vous tapez dans sa propre zone de texte, n'ouvre que les programmes choisis dans sa propre fenêtre et n'obéit qu'à un fond d'écran que vous avez associé. Votre calendrier et votre planning restent sur ce PC.
 Quand le bouton est désactivé, le fond d'écran ne contacte jamais le helper. Vous pouvez le désactiver ici à tout moment.
 Les étapes d'installation sont dans SYSTÈME > YORHA HELPER.
 ANNULER
@@ -297,16 +296,12 @@ CETTE COPIE EST OBSOLÈTE // RETÉLÉCHARGEZ YORHAHELPER.ZIP, PUIS LANCEZ INSTAL
 APPUYEZ SUR ASSOCIER POUR CONNECTER CE FOND D'ÉCRAN
 APPLIS NÉCESSITE YORHA HELPER 4 // RETÉLÉCHARGEZ YORHAHELPER.ZIP (SYSTÈME > YORHA HELPER)
 PATIENTEZ UN INSTANT, PUIS RÉESSAYEZ
-AJOUTER UN SITE NÉCESSITE YORHA HELPER 8 // TÉLÉCHARGEZ À NOUVEAU YORHAHELPER.ZIP (SYSTÈME > YORHA HELPER)
 LA LISTE EST PLEINE // RETIREZ D'ABORD UN RACCOURCI
-TAPEZ L'ADRESSE DANS LA FENÊTRE DE YORHA HELPER
 CHOISISSEZ UN PROGRAMME DANS LA FENÊTRE DE YORHA HELPER
 DÉJÀ DANS LA LISTE
-SITE AJOUTÉ // RÉCUPÉRATION DE SON ICÔNE
 RACCOURCI AJOUTÉ
 Raccourci ajouté à APPLIS.
 RIEN DE CHOISI
-CE N'EST PAS UNE ADRESSE WEB // RÉESSAYEZ
 FICHIER INTROUVABLE // MODIFIER POUR LE RETIRER
 OUVERTURE // {name}
 Demande de programme envoyée : {name}.
@@ -319,7 +314,6 @@ ICÔNE AUTO
 ICÔNE CHANGÉE
 CE FICHIER NE CONTIENT AUCUNE IMAGE UTILISABLE
 CHOISISSEZ UNE IMAGE DANS LA FENÊTRE DE YORHA HELPER
-RÉCUPÉRATION DE L'ICÔNE DU SITE
 ICÔNE RÉINITIALISÉE
 SANS FENÊTRE
 LE SCRIPT S'EXÉCUTE SANS FENÊTRE
@@ -433,7 +427,7 @@ Curseur : vos mouvements créent des rafales. Calme : air immobile. Tempête : u
 VIDER LE CHAMP
 Laisser toutes les fleurs faner et recommencer.
 RACCOURCIS
-Cliquez sur un raccourci pour l'ouvrir. AJOUTER UN RACCOURCI permet de choisir un programme ou un script dans une fenêtre de YoRHa Helper, AJOUTER UN SITE d'y taper une adresse.
+Cliquez sur un raccourci pour l'ouvrir. AJOUTER UN RACCOURCI permet de choisir un programme ou un script dans une fenêtre de YoRHa Helper.
 FONCTIONNEMENT
 Ce que YoRHa Helper fait de vos raccourcis, et ce qu'il ne fait jamais.
 DIAGNOSTIC

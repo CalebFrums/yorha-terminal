@@ -954,7 +954,7 @@
         link.apps = ok && j.apps === true; // version 4 and newer: program shortcuts (APPS)
         link.threads = ok && j.threads === true; // version 5 and newer: answers while its windows are open
         link.stats = ok && j.stats === true; // version 6 and newer: PC stats (INTEL > HARDWARE)
-        link.web = ok && j.web === true; // version 8 and newer: websites, scripts and own icons in APPS
+        link.tools = ok && (j.tools === true || j.web === true); // version 8 and newer: scripts and own icons in APPS
         // The helper forgot this key (Uninstall or -Forget): drop it, so PAIR shows again.
         if (ok && j.pair && !j.paired && link.key) setKey('');
         refreshLinkUi();
@@ -993,7 +993,10 @@
     link.pairMsg = K('CLICK THE BOX YORHA HELPER OPENED, THEN TYPE THIS CODE');
     refreshLinkUi();
     // The box's words are the helper's own (in this language), so no page can write a code into it.
-    fetch(LINK + 'pair?c=' + link.code + '&lang=' + encodeURIComponent(I18N.code), { method: 'POST', cache: 'no-store' })
+    // The helper closes its box after 90 s; a helper that stopped answering lets PAIR go again later.
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const to = setTimeout(() => { if (ctl) ctl.abort(); }, 150000);
+    fetch(LINK + 'pair?c=' + link.code + '&lang=' + encodeURIComponent(I18N.code), { method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then((r) => r.json().catch(() => ({})).then((j) => ({ status: r.status, j: j || {} })))
       .then((res) => {
         const j = res.j;
@@ -1018,6 +1021,7 @@
         link.pairMsg = '';
       })
       .then(() => {
+        clearTimeout(to);
         link.pairing = false;
         link.asking = false;
         link.code = '';
@@ -1100,7 +1104,10 @@
       const q = '?' + keyQ() + '&kind=' + encodeURIComponent(kind) + '&lang=' + encodeURIComponent(I18N.code) +
         '&p=' + encodeURIComponent(T(ek) + ' // ' + T('TITLE')) + '&t=' + encodeURIComponent(text || '') + '&n=' + max +
         '&ok=' + encodeURIComponent(T('DONE')) + '&cancel=' + encodeURIComponent(T('CANCEL'));
-      return fetch(LINK + 'input' + q, { method: 'POST', cache: 'no-store' })
+      // The helper closes its text box after 3 minutes (older ones later); this only frees a helper that hung.
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const to = setTimeout(() => { if (ctl) ctl.abort(); }, 600000);
+      return fetch(LINK + 'input' + q, { method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
         .then((r) => {
           if (r.status === 401) return { unpaired: true };
           return r.json().then((j) => (j && j.ok && typeof j.text === 'string' ? { text: j.text } : { cancel: true }));
@@ -1110,6 +1117,7 @@
           return { offline: true };
         })
         .then((res) => {
+          clearTimeout(to);
           link.asking = false;
           if (res.unpaired) linkRefused();
           else if (res.offline) refreshLinkUi(); // brings back the on-screen keyboard it had replaced
@@ -1255,8 +1263,8 @@
   function appsPost(path, extra, ms) {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const to = setTimeout(() => { if (ctl) ctl.abort(); }, ms || 15000);
+    // The timer runs until the whole answer is read, not only its headers.
     return fetch(LINK + 'apps' + path + '?' + keyQ() + (extra || ''), { method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .finally(() => clearTimeout(to))
       .then((r) => {
         if (r.status === 401) {
           linkRefused();
@@ -1268,22 +1276,31 @@
         link.online = false;
         refreshLinkUi();
         return { offline: true };
-      });
+      })
+      .finally(() => clearTimeout(to));
   }
 
   function appsLoad() {
-    if (!appsReady() || apps.loading || appsBusy()) return;
+    if (!appsReady() || appsBusy()) return;
+    // A change made while an older list is on its way: load once more when it arrives, or the old list would
+    // show for a minute.
+    if (apps.loading) {
+      apps.again = true;
+      return;
+    }
     apps.loading = true;
+    apps.again = false;
     apps.tried = Date.now();
     appsPost('', '').then((res) => {
       apps.loading = false;
-      const list = cleanApps(res);
+      const list = cfg.helper ? cleanApps(res) : null; // switched off meanwhile: the list stays forgotten
       if (list) {
         apps.list = list;
         apps.at = Date.now();
         if (typeof res.max === 'number' && res.max > 0) apps.max = Math.min(64, res.max);
       }
       renderApps(true);
+      if (apps.again) appsLoad();
     });
   }
 
@@ -1310,16 +1327,10 @@
     return true;
   }
 
-  // A website's icon arrives some seconds after the helper was asked for it (a slow site: up to 30 s): look again.
-  function appsLoadSoon() {
-    for (const ms of [3500, 9000, 20000, 40000]) setTimeout(() => { apps.tried = 0; appsLoad(); }, ms);
-  }
-
-  // ADD SHORTCUT (a program, shortcut or script chosen in the helper's file window) or, with web, ADD WEBSITE
-  // (YoRHa Helper 8: the address is typed into the helper's own box, never sent from here).
-  function appsAdd(web) {
+  // ADD SHORTCUT: a program, shortcut or script chosen in the helper's own file window.
+  function appsAdd() {
     if (apps.busy || appsHeld()) return;
-    const why = appsProblem() || (web === true && !link.web ? K('ADD WEBSITE NEEDS YORHA HELPER 8 // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)') : '');
+    const why = appsProblem();
     if (why) {
       appsMsg(T(why), 12000);
       if (cfg.helper) {
@@ -1332,24 +1343,20 @@
       appsMsg(T('THE LIST IS FULL // REMOVE A SHORTCUT FIRST'), 8000);
       return;
     }
-    web = web === true;
     apps.busy = true;
     link.asking = true; // the helper's window is open (helper 4 answers nothing else meanwhile)
-    appsMsg(web ? T('TYPE THE ADDRESS IN THE YORHA HELPER WINDOW') : T('CHOOSE A PROGRAM IN THE YORHA HELPER WINDOW'), 600000);
-    // The helper closes a forgotten window after three minutes; give up a little after that.
-    appsPost(web ? '/addweb' : '/add', '&lang=' + encodeURIComponent(I18N.code), 200000).then((res) => {
+    appsMsg(T('CHOOSE A PROGRAM IN THE YORHA HELPER WINDOW'), 600000);
+    // The helper closes a forgotten file window after three minutes; give up a little after that.
+    appsPost('/add', '&lang=' + encodeURIComponent(I18N.code), 200000).then((res) => {
       apps.busy = false;
       link.asking = false;
       link.next = 0;
       if (res.ok) {
-        appsMsg(res.same ? T('ALREADY ON THE LIST') : web ? T('WEBSITE ADDED // FETCHING ITS ICON') : T('SHORTCUT ADDED'), 5000);
+        appsMsg(res.same ? T('ALREADY ON THE LIST') : T('SHORTCUT ADDED'), 5000);
         if (!res.same) say('Confirmation', T('Shortcut added to APPS.'));
         appsLoad();
-        if (res.fetching) appsLoadSoon();
       } else if (res.cancel) {
         appsMsg(T('NOTHING CHOSEN'), 4000);
-      } else if (res.error === 'url') {
-        appsMsg(T('NOT A WEBSITE ADDRESS // TRY AGAIN'), 6000);
       } else if (res.error === 'full') {
         appsMsg(T('THE LIST IS FULL // REMOVE A SHORTCUT FIRST'), 8000);
       } else if (res.error === 'wait') {
@@ -1399,6 +1406,8 @@
         appsMsg(T(appsProblem() || K('YORHA HELPER NOT PAIRED // PAIR IT IN SYSTEM > YORHA HELPER')), 12000);
       } else if (res.offline) {
         appsMsg(T('YORHA HELPER LOST // IS YORHA HELPER STILL RUNNING?'), 8000);
+      } else {
+        appsMsg(T('WINDOWS COULD NOT OPEN IT'), 6000);
       }
     });
   }
@@ -1412,7 +1421,7 @@
       title: a.name,
       pos: i,
       count: list.length,
-      tools: link.web ? appTools(a) : null,
+      tools: link.tools ? appTools(a) : null,
       save(title, pos) {
         const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 40);
         let p = Promise.resolve({ ok: true });
@@ -1434,18 +1443,24 @@
     });
   }
 
-  // EDIT SHORTCUT with YoRHa Helper 8: CHANGE ICON (a picture chosen in the helper's file window), AUTO ICON (a
-  // website's own icon fetched again, or the one Windows shows), and NO WINDOW for a script (confirmed in the
-  // helper's own box; back to a window at once). One request at a time.
+  // EDIT SHORTCUT with YoRHa Helper 8 (by SmolinskiP): CHANGE ICON (a picture chosen in the helper's file window),
+  // AUTO ICON (back to the one Windows shows), and NO WINDOW for a script (confirmed in the helper's own box; back
+  // to a window at once). One request at a time for all editors: one closed while the helper's window is still
+  // open leaves that request running, and the next editor waits for it.
   function appTools(a) {
     const failed = (r) => T(r.error === 'wait' ? 'WAIT A MOMENT, THEN TRY AGAIN' : appsProblem() || K('NOT SAVED // TRY AGAIN'));
-    let busy = false;
-    const run = (path, extra, ms, done) => {
-      if (busy || appsBusy() || appsHeld()) return false;
-      busy = true;
+    // The shortcut as the latest list has it (the list may have been loaded again since this editor opened).
+    const live = () => (apps.list || []).find((x) => x.id === a.id) || a;
+    const run = (path, extra, ms, done, tip) => {
+      if (apps.toolBusy || appsBusy() || appsHeld()) {
+        tip(T('WAIT A MOMENT, THEN TRY AGAIN'));
+        return false;
+      }
+      apps.toolBusy = true;
       appsPost(path, '&id=' + a.id + (extra || ''), ms).then((r) => {
-        busy = false;
+        apps.toolBusy = false;
         done(r);
+        planner.appToolsChanged(); // an editor opened again meanwhile shows the new state
       });
       return true;
     };
@@ -1457,30 +1472,27 @@
           if (run('/icon', lang(), 200000, (r) => {
             tip(r.ok ? T('ICON CHANGED') : r.cancel ? T('NOTHING CHOSEN') : r.error === 'icon' ? T('THAT FILE HAS NO PICTURE TO USE') : failed(r));
             if (r.ok) appsLoad();
-          })) tip(T('CHOOSE A PICTURE IN THE YORHA HELPER WINDOW'));
+          }, tip)) tip(T('CHOOSE A PICTURE IN THE YORHA HELPER WINDOW'));
         } else {
           run('/autoicon', '', 15000, (r) => {
-            tip(r.ok ? (r.fetching ? T('FETCHING THE WEBSITE ICON') : T('ICON RESET')) : failed(r));
-            if (r.ok) {
-              appsLoad();
-              if (r.fetching) appsLoadSoon();
-            }
-          });
+            tip(r.ok ? T('ICON RESET') : failed(r));
+            if (r.ok) appsLoad();
+          }, tip);
         }
       }
     };
     if (a.script) {
       tools.window = {
         opts: [[1, K('NO WINDOW')]],
-        on: a.hidden,
+        get on() { return live().hidden; },
         toggle(tip) {
-          const want = !tools.window.on;
+          const want = !live().hidden;
           if (run('/hidden', '&on=' + (want ? 1 : 0) + lang(), 100000, (r) => {
-            if (r.ok) tools.window.on = want;
+            if (r.ok) live().hidden = want;
             tip(r.ok ? (want ? T('THE SCRIPT RUNS WITHOUT A WINDOW') : T('THE SCRIPT OPENS A WINDOW'))
               : r.cancel ? T('NOT CHANGED') : failed(r));
             appsLoad();
-          })) {
+          }, tip)) {
             if (want) tip(T('CONFIRM IT IN THE YORHA HELPER WINDOW'));
           }
         }
@@ -1507,7 +1519,7 @@
   // What the views show, as a string that changes only when something visible does (they refresh 4 times a second).
   function appsSig() {
     const l = apps.list ? apps.list.map((a) => a.id + a.name + (a.missing ? '!' : '') + (a.hidden ? '~' : '') + a.icon.length).join('|') : '-';
-    return [I18N.code, appsProblem(), l, appsNote(), apps.busy, apps.loading && !apps.list, link.web].join('#');
+    return [I18N.code, appsProblem(), l, appsNote(), apps.busy, apps.loading && !apps.list, link.tools].join('#');
   }
 
   function renderApps(force) {
@@ -1567,7 +1579,6 @@
     const list = apps.list || [];
     setText($('ap-count'), why || !apps.list ? '--' : T('{n} / {max} SHORTCUTS', { n: list.length, max: apps.max }));
     $('ap-add').classList.toggle('off', !!why || apps.busy);
-    $('ap-web').classList.toggle('off', !!why || apps.busy); // an older helper: a click says it needs version 8
     const msg = appsNote() || (why ? T(why) : !apps.list ? T('LOADING') : '');
     setText($('ap-msg'), msg);
     $('ap-msg').classList.toggle('show', !!msg);
@@ -1604,8 +1615,7 @@
     }
   }
 
-  $('ap-add').addEventListener('click', () => appsAdd(false));
-  $('ap-web').addEventListener('click', () => appsAdd(true));
+  $('ap-add').addEventListener('click', appsAdd);
   $('ap-check').addEventListener('click', () => {
     if (!cfg.helper) {
       appsMsg(T(appsProblem()), 12000);
@@ -3379,7 +3389,7 @@
         ];
       case 'apps':
         return [
-          { id: 'list', label: K('SHORTCUTS'), desc: K('Click a shortcut to open it. ADD SHORTCUT lets you choose a program or script in a YoRHa Helper window, ADD WEBSITE type an address there.') },
+          { id: 'list', label: K('SHORTCUTS'), desc: K('Click a shortcut to open it. ADD SHORTCUT lets you choose a program or script in a YoRHa Helper window.') },
           { id: 'how', label: K('HOW IT WORKS'), desc: K('What YoRHa Helper does with your shortcuts, and what it never does.') }
         ];
       case 'system':
