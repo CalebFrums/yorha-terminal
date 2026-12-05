@@ -138,13 +138,14 @@ BREACH // TOP RUNS
 INTERCEPT // TOP RUNS
 LOGIC LOCK // FASTEST LOCKS
 ADD SHORTCUT
+ADD WEBSITE
 CHECK AGAIN
-CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE OR REMOVE IT // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE THE PROGRAM
+CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE, REMOVE IT OR CHANGE ITS ICON // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE A PROGRAM OR SCRIPT, ADD WEBSITE ONE WHERE YOU TYPE THE ADDRESS
 APPS // HOW IT WORKS
 A wallpaper cannot start programs on its own. APPS asks YoRHa Helper, version 4 or newer, to open them for you. Setup steps are in SYSTEM > YORHA HELPER.
-You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too) or any file. The helper keeps the list on this PC.
-The wallpaper only asks the helper to open an entry from that list. It never sends a file name or a command, so no web page can make the helper start something you did not choose.
-EDIT renames, moves or removes a shortcut. Uninstall-YoRHaHelper.cmd deletes the whole list.
+You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too), a script (.cmd, .bat, .ps1) or any file. With version 8, ADD WEBSITE opens a box where you type an address. The helper keeps the list on this PC.
+The wallpaper only asks the helper to open an entry from that list. It never sends a file name, an address or a command, so no web page can make the helper start something you did not choose.
+EDIT renames, moves or removes a shortcut; with version 8 it also changes the icon and runs a script without a window. Uninstall-YoRHaHelper.cmd deletes the whole list.
 CHARACTER RECORDS
 SAVED ON THIS PC // CHANGING THE SAME PROPERTY IN WALLPAPER ENGINE REPLACES IT
 INTERFACE
@@ -171,7 +172,7 @@ GLORY TO MANKIND
 YORHA HELPER // DISCLAIMER
 YoRHa Helper is a small, optional program from this wallpaper's GitHub page (github.com/CalebFrums/yorha-terminal, folder helper). You download and start it yourself; the wallpaper cannot install anything.
 With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for three things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, opening a text box when you choose TYPE ON PC KEYBOARD, and opening the program shortcuts you chose in APPS.
-Privacy: nothing is sent to the internet or to the author. The helper keeps no log; the only files it writes hold its pairing key and your list of shortcuts. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.
+Privacy: nothing is sent to the author. The helper keeps no log; the only files it writes hold its pairing key, your list of shortcuts and their icons. It goes online only to fetch the icon of a website you add to APPS. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.
 With the switch off, the wallpaper never contacts the helper. You can switch it off again here at any time.
 Setup steps are in SYSTEM > YORHA HELPER.
 CANCEL
@@ -301,12 +302,16 @@ THIS COPY IS OUT OF DATE // DOWNLOAD YORHAHELPER.ZIP AGAIN, THEN RUN INSTALL-YOR
 PRESS PAIR TO CONNECT THIS WALLPAPER
 APPS NEEDS YORHA HELPER 4 // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)
 WAIT A MOMENT, THEN TRY AGAIN
+ADD WEBSITE NEEDS YORHA HELPER 8 // DOWNLOAD YORHAHELPER.ZIP AGAIN (SYSTEM > YORHA HELPER)
 THE LIST IS FULL // REMOVE A SHORTCUT FIRST
+TYPE THE ADDRESS IN THE YORHA HELPER WINDOW
 CHOOSE A PROGRAM IN THE YORHA HELPER WINDOW
 ALREADY ON THE LIST
+WEBSITE ADDED // FETCHING ITS ICON
 SHORTCUT ADDED
 Shortcut added to APPS.
 NOTHING CHOSEN
+NOT A WEBSITE ADDRESS // TRY AGAIN
 FILE NOT FOUND // EDIT TO REMOVE IT
 OPENING // {name}
 Program request sent: {name}.
@@ -314,6 +319,18 @@ TOO MANY AT ONCE // WAIT A MOMENT
 WINDOWS COULD NOT OPEN IT
 NOT SAVED // TRY AGAIN
 REMOVED FROM THE LIST // THE PROGRAM ITSELF IS UNTOUCHED
+CHANGE ICON
+AUTO ICON
+ICON CHANGED
+THAT FILE HAS NO PICTURE TO USE
+CHOOSE A PICTURE IN THE YORHA HELPER WINDOW
+FETCHING THE WEBSITE ICON
+ICON RESET
+NO WINDOW
+THE SCRIPT RUNS WITHOUT A WINDOW
+THE SCRIPT OPENS A WINDOW
+NOT CHANGED
+CONFIRM IT IN THE YORHA HELPER WINDOW
 NO SHORTCUTS YET // ENTER APPS TO ADD THEM
 {n} MORE IN APPS
 CLICK A SHORTCUT TO OPEN IT
@@ -421,7 +438,7 @@ Cursor: your movement makes gusts. Calm: still air. Storm: a constant gale.
 CLEAR FIELD
 Let every flower wither and start over.
 SHORTCUTS
-Click a shortcut to open it. ADD SHORTCUT lets you choose a program in a YoRHa Helper window.
+Click a shortcut to open it. ADD SHORTCUT lets you choose a program or script in a YoRHa Helper window, ADD WEBSITE type an address there.
 HOW IT WORKS
 What YoRHa Helper does with your shortcuts, and what it never does.
 DIAGNOSTICS
@@ -958,6 +975,8 @@ MONTH
 REPEAT
 ALERT
 POSITION
+ICON
+WINDOW
 WEEKDAYS
 WEEKEND
 EVERY DAY

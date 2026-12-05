@@ -133,13 +133,14 @@ BRECHA // MELHORES PARTIDAS
 INTERCEPTAÇÃO // MELHORES PARTIDAS
 TRAVA LÓGICA // MAIS RÁPIDAS
 ADICIONAR ATALHO
+ADICIONAR SITE
 VERIFICAR DE NOVO
-CLIQUE EM UM ATALHO PARA ABRI-LO // EDITAR PARA RENOMEAR, MOVER OU REMOVER // ADICIONAR ATALHO ABRE UMA JANELA DO YORHA HELPER ONDE VOCÊ ESCOLHE O PROGRAMA
+CLIQUE EM UM ATALHO PARA ABRI-LO // EDITAR PARA RENOMEAR, MOVER, REMOVER OU TROCAR O ÍCONE // ADICIONAR ATALHO ABRE UMA JANELA DO YORHA HELPER ONDE VOCÊ ESCOLHE UM PROGRAMA OU SCRIPT, ADICIONAR SITE UMA ONDE VOCÊ DIGITA O ENDEREÇO
 APPS // COMO FUNCIONA
 Um papel de parede não consegue iniciar programas sozinho. APPS pede ao YoRHa Helper, versão 4 ou mais nova, que os abra para você. Os passos de instalação estão em SISTEMA > YORHA HELPER.
-Você adiciona cada atalho em uma janela do próprio YoRHa Helper: um programa, um atalho da área de trabalho ou do menu Iniciar (jogos também) ou qualquer arquivo. O helper guarda a lista neste PC.
-O papel de parede só pede ao helper que abra um item dessa lista. Ele nunca envia um nome de arquivo ou um comando, então nenhuma página da web consegue fazer o helper iniciar algo que você não escolheu.
-EDITAR renomeia, move ou remove um atalho. Uninstall-YoRHaHelper.cmd apaga a lista inteira.
+Você adiciona cada atalho em uma janela do próprio YoRHa Helper: um programa, um atalho da área de trabalho ou do menu Iniciar (jogos também), um script (.cmd, .bat, .ps1) ou qualquer arquivo. Desde a versão 8, ADICIONAR SITE abre uma caixa onde você digita um endereço. O helper guarda a lista neste PC.
+O papel de parede só pede ao helper que abra um item dessa lista. Ele nunca envia um nome de arquivo, um endereço ou um comando, então nenhuma página da web consegue fazer o helper iniciar algo que você não escolheu.
+EDITAR renomeia, move ou remove um atalho; desde a versão 8 também troca o ícone e roda um script sem janela. Uninstall-YoRHaHelper.cmd apaga a lista inteira.
 REGISTROS DE PERSONAGENS
 SALVO NESTE PC // ALTERAR A MESMA PROPRIEDADE NO WALLPAPER ENGINE SUBSTITUI ISTO
 INTERFACE
@@ -166,7 +167,7 @@ GLÓRIA À HUMANIDADE
 YORHA HELPER // AVISO
 O YoRHa Helper é um programa pequeno e opcional da página do GitHub deste papel de parede (github.com/CalebFrums/yorha-terminal, pasta helper). Você mesmo baixa e inicia; o papel de parede não consegue instalar nada.
 Com este botão ligado, o papel de parede fala com ele só neste PC (127.0.0.1), para três coisas: pressionar as teclas de mídia do Windows quando você clica em anterior, tocar/pausar ou próxima em INTELIGÊNCIA, abrir uma caixa de texto quando você escolhe DIGITAR NO TECLADO DO PC, e abrir os atalhos de programas que você escolheu em APPS.
-Privacidade: nada é enviado para a internet nem para o autor. O helper não guarda registros; os únicos arquivos que ele grava contêm a chave de pareamento e sua lista de atalhos. Ele só lê o que você digita na própria caixa de texto dele, só abre programas que você escolheu na própria janela dele e só obedece a um papel de parede que você pareou. Seu calendário e sua agenda ficam neste PC.
+Privacidade: nada é enviado para o autor. O helper não guarda registros; os únicos arquivos que ele grava contêm a chave de pareamento, sua lista de atalhos e os ícones deles. Ele só se conecta para buscar o ícone de um site que você adiciona a APPS. Ele só lê o que você digita na própria caixa de texto dele, só abre programas que você escolheu na própria janela dele e só obedece a um papel de parede que você pareou. Seu calendário e sua agenda ficam neste PC.
 Com o botão desligado, o papel de parede nunca entra em contato com o helper. Você pode desligá-lo aqui a qualquer momento.
 Os passos de instalação estão em SISTEMA > YORHA HELPER.
 CANCELAR
@@ -296,12 +297,16 @@ ESTA CÓPIA ESTÁ DESATUALIZADA // BAIXE O YORHAHELPER.ZIP DE NOVO E EXECUTE O I
 PRESSIONE PAREAR PARA CONECTAR ESTE PAPEL DE PAREDE
 APPS PRECISA DO YORHA HELPER 4 // BAIXE O YORHAHELPER.ZIP DE NOVO (SISTEMA > YORHA HELPER)
 ESPERE UM MOMENTO E TENTE DE NOVO
+ADICIONAR SITE PRECISA DO YORHA HELPER 8 // BAIXE O YORHAHELPER.ZIP DE NOVO (SISTEMA > YORHA HELPER)
 A LISTA ESTÁ CHEIA // REMOVA UM ATALHO PRIMEIRO
+DIGITE O ENDEREÇO NA JANELA DO YORHA HELPER
 ESCOLHA UM PROGRAMA NA JANELA DO YORHA HELPER
 JÁ ESTÁ NA LISTA
+SITE ADICIONADO // BUSCANDO O ÍCONE
 ATALHO ADICIONADO
 Atalho adicionado a APPS.
 NADA ESCOLHIDO
+NÃO É UM ENDEREÇO DE SITE // TENTE DE NOVO
 ARQUIVO NÃO ENCONTRADO // EDITAR PARA REMOVÊ-LO
 ABRINDO // {name}
 Pedido de programa enviado: {name}.
@@ -309,6 +314,18 @@ MUITOS DE UMA VEZ // ESPERE UM MOMENTO
 O WINDOWS NÃO CONSEGUIU ABRI-LO
 NÃO SALVO // TENTE DE NOVO
 REMOVIDO DA LISTA // O PROGRAMA EM SI NÃO É ALTERADO
+TROCAR ÍCONE
+ÍCONE AUTO
+ÍCONE TROCADO
+ESSE ARQUIVO NÃO TEM IMAGEM UTILIZÁVEL
+ESCOLHA UMA IMAGEM NA JANELA DO YORHA HELPER
+BUSCANDO O ÍCONE DO SITE
+ÍCONE REDEFINIDO
+SEM JANELA
+O SCRIPT RODA SEM JANELA
+O SCRIPT ABRE UMA JANELA
+NÃO ALTERADO
+CONFIRME NA JANELA DO YORHA HELPER
 NENHUM ATALHO AINDA // ADICIONE EM APPS
 MAIS {n} EM APPS
 CLIQUE EM UM ATALHO PARA ABRI-LO
@@ -416,7 +433,7 @@ Cursor: seu movimento cria rajadas. Calmo: ar parado. Tempestade: ventania const
 LIMPAR CAMPO
 Deixar todas as flores murcharem e recomeçar.
 ATALHOS
-Clique em um atalho para abri-lo. ADICIONAR ATALHO deixa você escolher um programa em uma janela do YoRHa Helper.
+Clique em um atalho para abri-lo. ADICIONAR ATALHO permite escolher um programa ou script em uma janela do YoRHa Helper, ADICIONAR SITE digitar um endereço nela.
 COMO FUNCIONA
 O que o YoRHa Helper faz com seus atalhos e o que ele nunca faz.
 DIAGNÓSTICO
@@ -953,6 +970,8 @@ MÊS
 REPETIR
 ALERTA
 POSIÇÃO
+ÍCONE
+JANELA
 DIAS ÚTEIS
 FIM DE SEMANA
 TODO DIA

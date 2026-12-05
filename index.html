@@ -540,19 +540,19 @@
           <div class="pview game" id="pv-garden-field"><canvas id="g-garden"></canvas></div>
 
           <div class="pview" id="pv-apps-list">
-            <div class="orders-head ord-top ap-top"><span class="btn" id="ap-add">ADD SHORTCUT</span><span id="ap-count">--</span><span class="cal-gap"></span><span class="btn ghost" id="ap-check">CHECK AGAIN</span></div>
+            <div class="orders-head ord-top ap-top"><span class="btn" id="ap-add">ADD SHORTCUT</span><span class="btn" id="ap-web">ADD WEBSITE</span><span id="ap-count">--</span><span class="cal-gap"></span><span class="btn ghost" id="ap-check">CHECK AGAIN</span></div>
             <div class="ap-msg" id="ap-msg"></div>
             <ul class="orders ap-list" id="ap-list"></ul>
-            <div class="note">CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE OR REMOVE IT // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE THE PROGRAM</div>
+            <div class="note">CLICK A SHORTCUT TO OPEN IT // EDIT TO RENAME, MOVE, REMOVE IT OR CHANGE ITS ICON // ADD SHORTCUT OPENS A YORHA HELPER WINDOW WHERE YOU CHOOSE A PROGRAM OR SCRIPT, ADD WEBSITE ONE WHERE YOU TYPE THE ADDRESS</div>
           </div>
 
           <div class="pview" id="pv-apps-how">
             <div class="about">
               <div class="about-title">APPS // HOW IT WORKS</div>
               <p>A wallpaper cannot start programs on its own. APPS asks YoRHa Helper, version 4 or newer, to open them for you. Setup steps are in SYSTEM &gt; YORHA HELPER.</p>
-              <p>You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too) or any file. The helper keeps the list on this PC.</p>
-              <p>The wallpaper only asks the helper to open an entry from that list. It never sends a file name or a command, so no web page can make the helper start something you did not choose.</p>
-              <p>EDIT renames, moves or removes a shortcut. Uninstall-YoRHaHelper.cmd deletes the whole list.</p>
+              <p>You add each shortcut in a window of YoRHa Helper itself: a program, a desktop or Start menu shortcut (games too), a script (.cmd, .bat, .ps1) or any file. With version 8, ADD WEBSITE opens a box where you type an address. The helper keeps the list on this PC.</p>
+              <p>The wallpaper only asks the helper to open an entry from that list. It never sends a file name, an address or a command, so no web page can make the helper start something you did not choose.</p>
+              <p>EDIT renames, moves or removes a shortcut; with version 8 it also changes the icon and runs a script without a window. Uninstall-YoRHaHelper.cmd deletes the whole list.</p>
             </div>
           </div>
 
@@ -619,7 +619,7 @@
             <div class="dlg-body">
               <p>YoRHa Helper is a small, optional program from this wallpaper's GitHub page (github.com/CalebFrums/yorha-terminal, folder helper). You download and start it yourself; the wallpaper cannot install anything.</p>
               <p>With this switch on, the wallpaper talks to it on this PC only (127.0.0.1) for three things: pressing the Windows media keys when you click previous, play/pause or next in INTEL, opening a text box when you choose TYPE ON PC KEYBOARD, and opening the program shortcuts you chose in APPS.</p>
-              <p>Privacy: nothing is sent to the internet or to the author. The helper keeps no log; the only files it writes hold its pairing key and your list of shortcuts. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.</p>
+              <p>Privacy: nothing is sent to the author. The helper keeps no log; the only files it writes hold its pairing key, your list of shortcuts and their icons. It goes online only to fetch the icon of a website you add to APPS. It reads only what you type into its own text box, it opens only programs you picked in its own window, and it obeys only a wallpaper you paired with it. Your calendar and schedule stay on this PC.</p>
               <p>With the switch off, the wallpaper never contacts the helper. You can switch it off again here at any time.</p>
               <p>Setup steps are in SYSTEM &gt; YORHA HELPER.</p>
             </div>

@@ -12,6 +12,10 @@
       in the helper's own Windows file window (ADD SHORTCUT in the wallpaper opens it); the helper keeps the
       list, and the wallpaper can only ask it to open an entry from that list by number. A page never sends a
       path or a command line, so it cannot make the helper start anything you did not choose yourself.
+      Version 8 adds websites (ADD WEBSITE: you type the address, and optionally a name, in the helper's own
+      box, and the helper fetches that site's icon once), scripts (.cmd, .bat and a .ps1 chosen with version 8,
+      which runs instead of opening in Notepad; without a window only once you confirm it in the helper's own
+      box) and your own icon for any shortcut (chosen in the helper's file window).
     - PC stats (version 6, idea and first version by SmolinskiP): INTEL > HARDWARE, the strip under every
       place screen and the hub box show processor, memory, graphics, disk, network, temperature and uptime,
       read from Windows performance counters (and nvidia-smi on NVIDIA cards) only while they are on screen.
@@ -36,10 +40,11 @@
   media keys, open the text box, open (at most one a second), rename, move or remove shortcuts from your
   list, and read the PC stats. -Forget cancels every key at once.
 
-  Privacy: it listens on 127.0.0.1:47823, which only programs on this PC can reach. It never connects to
-  the internet and keeps no log. It writes two small files in %LOCALAPPDATA%\YoRHa Helper: keys.txt (the
-  pairing key) and shortcuts.txt (the name and location of each shortcut you added). No install and no
-  admin rights are needed.
+  Privacy: it listens on 127.0.0.1:47823, which only programs on this PC can reach. It keeps no log. The only
+  time it connects to the internet is when you add a website (or press AUTO ICON on one): it then asks that
+  one site for its icon, and nothing else. It writes in %LOCALAPPDATA%\YoRHa Helper: keys.txt (the pairing
+  key), shortcuts.txt (the name and location of each shortcut you added) and icons\ (one small picture per
+  shortcut that has a website or custom icon). No install and no admin rights are needed.
 
   Usage (or double-click the .cmd files next to this script):
     YoRHaHelper.ps1              run it (closing the window stops it)
@@ -62,13 +67,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $App = 'YoRHa Helper'
-$Version = 7
+$Version = 8
 $Self = $MyInvocation.MyCommand.Path
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'YoRHa Helper.lnk'
 $KeyDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'YoRHa Helper'
 $KeyFile = Join-Path $KeyDir 'keys.txt'
 $MaxKeys = 8
 $AppsFile = Join-Path $KeyDir 'shortcuts.txt'
+$IconDir = Join-Path $KeyDir 'icons'
 $MaxApps = 24
 
 function Send-Quit {
@@ -152,8 +158,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
+using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -230,6 +239,107 @@ public static class YoRHaHelperIcon {
   public static string Png(string path) {
     SHFILEINFO fi = new SHFILEINFO();
     IntPtr r = SHGetFileInfo(path, 0, ref fi, (uint)Marshal.SizeOf(fi), 0x100); // SHGFI_ICON, large (32 px)
+    return ToPng(r, fi);
+  }
+
+  // The icon Windows shows for a kind of file (".url": the default browser's), with no file to look at.
+  public static string PngForType(string ext) {
+    SHFILEINFO fi = new SHFILEINFO();
+    IntPtr r = SHGetFileInfo(ext, 0x80, ref fi, (uint)Marshal.SizeOf(fi), 0x110); // SHGFI_ICON | SHGFI_USEFILEATTRIBUTES
+    return ToPng(r, fi);
+  }
+
+  // A picture (PNG, JPEG, GIF, BMP or ICO bytes) fitted into a 32 x 32 PNG with transparent edges, or null.
+  // maxPixels: a small file can still declare a huge picture (a few KB of zeros can say 16000 x 16000), so its
+  // size is read from the header first and a bigger one is refused before it is decoded.
+  public static byte[] FitBytes(byte[] data, long maxPixels) {
+    if (data == null || data.Length < 4) return null;
+    if (data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0) {
+      try {
+        using (System.IO.MemoryStream ms = new System.IO.MemoryStream(data))
+        using (System.Drawing.Icon ico = new System.Drawing.Icon(ms, 48, 48))
+        using (System.Drawing.Bitmap b = ico.ToBitmap()) return Fit(b);
+      } catch (Exception) { } // an icon with only PNG frames: try it as a picture below
+    }
+    try {
+      using (System.IO.MemoryStream ms = new System.IO.MemoryStream(data))
+      using (System.Drawing.Image img = System.Drawing.Image.FromStream(ms, false, false)) {
+        if ((long)img.Width * img.Height > maxPixels) return null;
+        return Fit(img);
+      }
+    } catch (Exception) {
+      return null;
+    }
+  }
+
+  private static byte[] Fit(System.Drawing.Image src) {
+    if (src.Width < 1 || src.Height < 1) return null;
+    using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(32, 32, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bmp)) {
+      g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+      g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+      g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+      double k = Math.Min(32.0 / src.Width, 32.0 / src.Height);
+      int w = Math.Max(1, (int)Math.Round(src.Width * k));
+      int h = Math.Max(1, (int)Math.Round(src.Height * k));
+      g.DrawImage(src, (32 - w) / 2, (32 - h) / 2, w, h);
+      using (System.IO.MemoryStream ms = new System.IO.MemoryStream()) {
+        bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+        return ms.ToArray();
+      }
+    }
+  }
+
+  // Your own icon (version 8): a picture, an .ico, or the icon of a program or shortcut you chose in the helper's
+  // file window, saved as dst. False when it could not be read.
+  // Runs on the request loop, so a file on a network share (which may hang for the network timeout) is refused,
+  // and pictures are limited to 8 MB and 30 megapixels.
+  public static bool SaveFrom(string src, string dst) {
+    if (src.StartsWith("\\\\")) return false;
+    byte[] png = null;
+    string ext = System.IO.Path.GetExtension(src).ToLowerInvariant();
+    if (ext == ".exe" || ext == ".lnk" || ext == ".url" || ext == ".appref-ms") {
+      string b64 = Png(src);
+      if (b64.Length > 0) png = FitBytes(Convert.FromBase64String(b64), 1024 * 1024);
+    } else {
+      System.IO.FileInfo f = new System.IO.FileInfo(src);
+      if (!f.Exists || f.Length > 8 * 1024 * 1024) return false;
+      png = FitBytes(System.IO.File.ReadAllBytes(src), 30L * 1000 * 1000);
+    }
+    if (png == null) return false;
+    YoRHaHelperFavicon.Cancel(dst); // a website icon still on its way must not replace the one chosen now
+    return Write(dst, png, -1);
+  }
+
+  private static readonly object writeGate = new object();
+
+  // Removes a shortcut's own picture, and stops a website icon still being fetched for it from landing later.
+  public static void Delete(string dst) {
+    YoRHaHelperFavicon.Cancel(dst);
+    lock (writeGate) {
+      if (System.IO.File.Exists(dst)) System.IO.File.Delete(dst);
+    }
+  }
+
+  // Written next to its place first (under a name of its own), so the list never reads half a picture. gen >= 0:
+  // a fetched website icon, written only if it is still the one wanted (YoRHaHelperFavicon.Current).
+  public static bool Write(string dst, byte[] png, int gen) {
+    lock (writeGate) {
+      if (gen >= 0 && !YoRHaHelperFavicon.Current(dst, gen)) return false;
+      System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dst));
+      string tmp = dst + "." + Guid.NewGuid().ToString("N") + ".tmp";
+      try {
+        System.IO.File.WriteAllBytes(tmp, png);
+        if (System.IO.File.Exists(dst)) System.IO.File.Delete(dst);
+        System.IO.File.Move(tmp, dst);
+      } finally {
+        try { if (System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); } catch (Exception) { }
+      }
+      return true;
+    }
+  }
+
+  private static string ToPng(IntPtr r, SHFILEINFO fi) {
     if (r == IntPtr.Zero || fi.hIcon == IntPtr.Zero) return "";
     try {
       using (System.Drawing.Icon ico = System.Drawing.Icon.FromHandle(fi.hIcon))
@@ -246,21 +356,239 @@ public static class YoRHaHelperIcon {
   }
 }
 
+// A website's icon (version 8), fetched on a thread of its own and only when a website is added or AUTO ICON is
+// pressed. It asks that one site for its start page, takes the icons named there (<link rel="icon">,
+// apple-touch-icon) and falls back to /favicon.ico. Nothing else is asked for, and nothing beyond what any
+// browser sends to open the page. Pages are read up to 512 KB and pictures up to 1 MB (4 megapixels); SVG icons
+// are skipped; one fetch gives up after 30 s in all. A site on the internet cannot send it to this PC or the local
+// network (by a redirect or an icon link): those addresses are followed only for a site you added there yourself.
+public static class YoRHaHelperFavicon {
+  private static readonly object gate = new object();
+  private static readonly Dictionary<string, int> gens = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+  private static readonly TimeSpan RegexTime = TimeSpan.FromSeconds(2);
+  private static readonly Regex LinkRe = new Regex("<link\\b[^>]*>", RegexOptions.IgnoreCase, RegexTime);
+  private static readonly Regex AttrRe = new Regex("([a-zA-Z:-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOptions.None, RegexTime);
+  private static readonly Regex SizeRe = new Regex("(\\d{1,5})\\s*[xX]\\s*(\\d{1,5})", RegexOptions.None, RegexTime);
+  private const long MaxPixels = 4L * 1000 * 1000;
+
+  static YoRHaHelperFavicon() {
+    // Windows PowerShell 5.1 may offer only old TLS versions, which most sites refuse; when Windows chooses the
+    // versions itself (SystemDefault), it is left to Windows.
+    try {
+      if (ServicePointManager.SecurityProtocol != 0) ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+    } catch (Exception) { }
+  }
+
+  // Each request for a shortcut's icon gets a number; only the latest may write it, and Cancel (a chosen icon,
+  // AUTO ICON on a file, the shortcut removed) makes every fetch still running for it stale.
+  public static void Cancel(string dst) {
+    lock (gate) {
+      int g;
+      gens.TryGetValue(dst, out g);
+      gens[dst] = g + 1;
+    }
+  }
+
+  public static bool Current(string dst, int gen) {
+    lock (gate) {
+      int g;
+      return gens.TryGetValue(dst, out g) && g == gen;
+    }
+  }
+
+  public static void Start(string url, string dst) {
+    int gen;
+    lock (gate) {
+      int g;
+      gens.TryGetValue(dst, out g);
+      gen = g + 1;
+      gens[dst] = gen;
+    }
+    Thread t = new Thread(delegate() {
+      try { Fetch(new Uri(url), dst, gen, DateTime.UtcNow.AddSeconds(30)); } catch (Exception) { }
+    });
+    t.IsBackground = true;
+    t.Name = "YoRHa Helper website icon";
+    t.Start();
+  }
+
+  private static bool Web(Uri u) { return u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps; }
+
+  // This PC or the local network, by name or address. (A public name that resolves to a local address is not
+  // caught here; the page itself is one you chose.)
+  private static bool Local(Uri u) {
+    string h = u.Host.ToLowerInvariant().Trim('[', ']');
+    IPAddress ip;
+    if (!IPAddress.TryParse(h, out ip)) {
+      // a name: localhost, mDNS (.local) and one-word names on the local network
+      return h == "localhost" || h.EndsWith(".localhost") || h.EndsWith(".local") || h.IndexOf('.') < 0;
+    }
+    if (IPAddress.IsLoopback(ip)) return true;
+    byte[] b = ip.GetAddressBytes();
+    if (b.Length == 4) {
+      return b[0] == 10 || b[0] == 127 || b[0] == 0 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
+        (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+    }
+    return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || (b[0] & 0xFE) == 0xFC || ip.Equals(IPAddress.IPv6Any);
+  }
+
+  // The body of u, or null. whole: a body longer than max is no use (a picture); otherwise its start is kept.
+  // Redirects are followed here (at most 5), so each step can be checked: http or https, and not local unless
+  // the site itself is (localOk).
+  private static byte[] Get(Uri u, int max, bool whole, bool localOk, DateTime end, out Uri final, out string type) {
+    final = u;
+    type = "";
+    for (int hop = 0; hop <= 5; hop++) {
+      if (!Web(u) || (!localOk && Local(u)) || DateTime.UtcNow > end) return null;
+      HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(u);
+      rq.Timeout = 8000;
+      rq.ReadWriteTimeout = 8000;
+      rq.AllowAutoRedirect = false;
+      rq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) YoRHaHelper";
+      rq.Accept = "text/html,image/*,*/*;q=0.8";
+      rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+      HttpWebResponse rs;
+      try {
+        rs = (HttpWebResponse)rq.GetResponse();
+      } catch (WebException e) {
+        rs = e.Response as HttpWebResponse; // 3xx and 4xx land here
+        if (rs == null) throw;
+      }
+      using (rs) {
+        int code = (int)rs.StatusCode;
+        if (code >= 300 && code < 400) {
+          string loc = rs.Headers["Location"];
+          Uri next;
+          if (string.IsNullOrEmpty(loc) || !Uri.TryCreate(u, loc, out next)) return null;
+          u = next;
+          continue;
+        }
+        if (code >= 400) return null;
+        final = u;
+        type = (rs.ContentType ?? "").ToLowerInvariant();
+        using (Stream s = rs.GetResponseStream())
+        using (MemoryStream ms = new MemoryStream()) {
+          byte[] buf = new byte[16384];
+          int n;
+          while ((n = s.Read(buf, 0, buf.Length)) > 0) {
+            if (DateTime.UtcNow > end) return null; // a server that trickles its answer
+            if (ms.Length + n > max) {
+              if (whole) return null;
+              ms.Write(buf, 0, (int)(max - ms.Length));
+              break;
+            }
+            ms.Write(buf, 0, n);
+          }
+          return ms.ToArray();
+        }
+      }
+    }
+    return null;
+  }
+
+  private static void Fetch(Uri page, string dst, int gen, DateTime end) {
+    bool localOk = Local(page);
+    Uri at;
+    string type;
+    byte[] html = null;
+    try { html = Get(page, 512 * 1024, false, localOk, end, out at, out type); } catch (Exception) { at = page; type = ""; }
+    // The address is a picture itself.
+    try {
+      if (html != null && type.StartsWith("image/") && Save(YoRHaHelperIcon.FitBytes(html, MaxPixels), dst, gen)) return;
+    } catch (Exception) { }
+
+    List<KeyValuePair<int, Uri>> found = new List<KeyValuePair<int, Uri>>();
+    if (html != null && type.Contains("html")) {
+      string text = System.Text.Encoding.UTF8.GetString(html);
+      MatchCollection links;
+      try {
+        links = LinkRe.Matches(text);
+        int count = links.Count; // runs the search now, inside the time limit
+      } catch (RegexMatchTimeoutException) {
+        links = null;
+      }
+      if (links != null) {
+        foreach (Match m in links) {
+          try {
+            Dictionary<string, string> a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match p in AttrRe.Matches(m.Value)) {
+              string v = p.Groups[2].Success ? p.Groups[2].Value : p.Groups[3].Success ? p.Groups[3].Value : p.Groups[4].Value;
+              a[p.Groups[1].Value] = WebUtility.HtmlDecode(v).Trim();
+            }
+            string rel, href, t, sizes;
+            if (!a.TryGetValue("rel", out rel) || !a.TryGetValue("href", out href) || href.Length == 0) continue;
+            rel = " " + rel.ToLowerInvariant() + " ";
+            bool touch = rel.Contains("apple-touch-icon");
+            if (!touch && !rel.Contains(" icon ")) continue; // "icon", "shortcut icon"; not "mask-icon" (one colour)
+            if (a.TryGetValue("type", out t) && t.ToLowerInvariant().Contains("svg")) continue;
+            Uri u;
+            if (!Uri.TryCreate(at, href, out u) || !Web(u) || u.AbsolutePath.ToLowerInvariant().EndsWith(".svg")) continue;
+            int size = touch ? 180 : 16;
+            if (a.TryGetValue("sizes", out sizes)) {
+              foreach (Match s in SizeRe.Matches(sizes)) {
+                int w;
+                if (int.TryParse(s.Groups[1].Value, out w)) size = Math.Max(size, w);
+              }
+            }
+            found.Add(new KeyValuePair<int, Uri>(Math.Min(size, 256), u));
+          } catch (Exception) { } // one odd <link> never ends the search
+        }
+      }
+    }
+    // Bigger first (it is scaled down to 32 px), the page's own order otherwise; /favicon.ico last.
+    List<Uri> tries = new List<Uri>();
+    for (int i = 0; i < found.Count; i++) {
+      int best = i;
+      for (int j = i + 1; j < found.Count; j++) if (found[j].Key > found[best].Key) best = j;
+      KeyValuePair<int, Uri> x = found[best];
+      found.RemoveAt(best);
+      found.Insert(i, x);
+      if (!tries.Contains(x.Value)) tries.Add(x.Value);
+    }
+    foreach (Uri root in new Uri[] { at, page }) {
+      Uri ico = new Uri(root, "/favicon.ico");
+      if (!tries.Contains(ico)) tries.Add(ico);
+    }
+    int left = 6;
+    foreach (Uri u in tries) {
+      if (left-- <= 0 || DateTime.UtcNow > end || !Current(dst, gen)) return;
+      try {
+        Uri f;
+        string ty;
+        if (Save(YoRHaHelperIcon.FitBytes(Get(u, 1024 * 1024, true, localOk, end, out f, out ty), MaxPixels), dst, gen)) return;
+      } catch (Exception) { }
+    }
+  }
+
+  // True when the icon is settled (written, or no longer wanted); false to try the next candidate.
+  private static bool Save(byte[] png, string dst, int gen) {
+    if (png == null) return false;
+    if (!Current(dst, gen)) return true;
+    YoRHaHelperIcon.Write(dst, png, gen);
+    return true;
+  }
+}
+
 // One open window. Its thread fills Ok and Text, then sets Done; the request loop reads them after Done.
 public sealed class YoRHaHelperJob {
   private volatile bool done;
   private volatile bool cancelled;
   private bool ok;
   private string text;
+  private string text2;
   public bool Done { get { return done; } }
   public bool Cancelled { get { return cancelled; } }
   public bool Ok { get { return done && ok; } }
   public string Text { get { return done ? text : null; } }
+  // The second field of a box that has one (ADD WEBSITE's name), else null.
+  public string Text2 { get { return done ? text2 : null; } }
   // Asks the window to close as if CANCEL was pressed (the page hung up). It closes within a quarter second.
   public void Cancel() { cancelled = true; }
-  internal void Finish(bool ok, string text) {
+  internal void Finish(bool ok, string text) { Finish(ok, text, null); }
+  internal void Finish(bool ok, string text, string text2) {
     this.ok = ok;
     this.text = text;
+    this.text2 = text2;
     done = true;
   }
 }
@@ -302,8 +630,14 @@ public static class YoRHaHelperUi {
   // field; seconds is how long a forgotten box stays open. Ok is false when it was cancelled or left alone.
   public static YoRHaHelperJob Ask(string prompt, string text, int max, string okText, string cancelText,
       string title, string note, int seconds) {
+    return Ask(prompt, text, max, okText, cancelText, title, note, seconds, null, 0);
+  }
+
+  // With label2: a second, labelled field under the first (version 8: ADD WEBSITE's optional name), in Text2.
+  public static YoRHaHelperJob Ask(string prompt, string text, int max, string okText, string cancelText,
+      string title, string note, int seconds, string label2, int max2) {
     YoRHaHelperJob job = new YoRHaHelperJob();
-    Start(delegate { RunAsk(job, prompt, text, max, okText, cancelText, title, note, seconds); });
+    Start(delegate { RunAsk(job, prompt, text, max, okText, cancelText, title, note, seconds, label2, max2); });
     return job;
   }
 
@@ -321,9 +655,10 @@ public static class YoRHaHelperUi {
   }
 
   private static void RunAsk(YoRHaHelperJob job, string prompt, string text, int max, string okText,
-      string cancelText, string title, string note, int seconds) {
+      string cancelText, string title, string note, int seconds, string label2, int max2) {
     bool ok = false;
     string typed = null;
+    string typed2 = null;
     QuietForm f = null;
     System.Windows.Forms.Timer timer = null;
     try {
@@ -341,7 +676,8 @@ public static class YoRHaHelperUi {
       f.ForeColor = ink;
       f.Font = new Font("Bahnschrift", 10);
       int extra = string.IsNullOrEmpty(note) ? 0 : 66;
-      f.ClientSize = new Size(600, 168 + extra);
+      int extra2 = string.IsNullOrEmpty(label2) ? 0 : 74;
+      f.ClientSize = new Size(600, 168 + extra + extra2);
       f.KeyPreview = true;
 
       Label bar = new Label();
@@ -362,20 +698,43 @@ public static class YoRHaHelperUi {
         f.Controls.Add(lbl);
       }
 
-      TextBox tb = new TextBox();
-      tb.Location = new Point(20, 52 + extra);
-      tb.Size = new Size(560, 34);
-      tb.Font = new Font("Bahnschrift", 15);
-      tb.BorderStyle = BorderStyle.FixedSingle;
-      tb.BackColor = field;
-      tb.ForeColor = ink;
-      tb.MaxLength = Math.Max(1, Math.Min(200, max));
-      tb.Text = text ?? "";
-      f.Controls.Add(tb);
+      // max 0: no field at all, only the note and the two buttons (version 8: confirming NO WINDOW).
+      TextBox tb = null;
+      if (max > 0) {
+        tb = new TextBox();
+        tb.Location = new Point(20, 52 + extra);
+        tb.Size = new Size(560, 34);
+        tb.Font = new Font("Bahnschrift", 15);
+        tb.BorderStyle = BorderStyle.FixedSingle;
+        tb.BackColor = field;
+        tb.ForeColor = ink;
+        tb.MaxLength = Math.Min(2048, max); // 2048: a website address; the text box asks for at most 200
+        tb.Text = text ?? "";
+        f.Controls.Add(tb);
+      }
 
-      Button okButton = MakeButton(f, okText, 310, 112 + extra, true, ink, paper);
-      Button cancelButton = MakeButton(f, cancelText, 450, 112 + extra, false, ink, paper);
-      f.AcceptButton = okButton;   // Enter
+      TextBox tb2 = null;
+      if (extra2 > 0) {
+        Label lbl2 = new Label();
+        lbl2.Location = new Point(20, 98 + extra);
+        lbl2.Size = new Size(560, 20);
+        lbl2.AutoEllipsis = true;
+        lbl2.Text = label2;
+        f.Controls.Add(lbl2);
+        tb2 = new TextBox();
+        tb2.Location = new Point(20, 120 + extra);
+        tb2.Size = new Size(560, 34);
+        tb2.Font = new Font("Bahnschrift", 15);
+        tb2.BorderStyle = BorderStyle.FixedSingle;
+        tb2.BackColor = field;
+        tb2.ForeColor = ink;
+        tb2.MaxLength = Math.Max(1, Math.Min(200, max2));
+        f.Controls.Add(tb2);
+      }
+
+      Button okButton = MakeButton(f, okText, 310, 112 + extra + extra2, true, ink, paper);
+      Button cancelButton = MakeButton(f, cancelText, 450, 112 + extra + extra2, false, ink, paper);
+      if (tb != null) f.AcceptButton = okButton; // Enter (a confirmation needs a click on its button)
       f.CancelButton = cancelButton; // Esc
 
       // A forgotten box closes itself after the given time, and at once when the page hangs up. The box never
@@ -385,8 +744,12 @@ public static class YoRHaHelperUi {
       QuietForm form = f;
       bool accepted = false;
       string result = null;
+      string result2 = null;
+      TextBox first = tb;
+      TextBox second = tb2;
       okButton.Click += delegate(object s, EventArgs e) {
-        result = tb.Text; // read before Close: a closed modeless form is disposed
+        result = first != null ? first.Text : ""; // read before Close: a closed modeless form is disposed
+        if (second != null) result2 = second.Text;
         accepted = true;
         form.Close();
       };
@@ -411,8 +774,12 @@ public static class YoRHaHelperUi {
         if (focused) return;
         focused = true;
         try {
-          tb.Focus();
-          tb.SelectionStart = tb.Text.Length;
+          if (first != null) {
+            first.Focus();
+            first.SelectionStart = first.Text.Length;
+          } else {
+            cancelButton.Focus();
+          }
         } catch (Exception) { }
       };
       timer.Start();
@@ -420,14 +787,16 @@ public static class YoRHaHelperUi {
       if (accepted && result != null) {
         ok = true;
         typed = result;
+        typed2 = result2;
       }
     } catch (Exception) {
       ok = false;
       typed = null;
+      typed2 = null;
     } finally {
       try { if (timer != null) { timer.Stop(); timer.Dispose(); } } catch (Exception) { }
       try { if (f != null) f.Dispose(); } catch (Exception) { }
-      job.Finish(ok, typed);
+      job.Finish(ok, typed, typed2);
     }
   }
 
@@ -565,15 +934,15 @@ function Get-PairText([string]$lang) {
 # not be able to put its own text ("enter your password") into a window that looks like the helper's.
 # Order: calendar, weekly schedule, daily orders, apps, title, done, cancel.
 $AskText = @{
-  'en' = @('CALENDAR', 'WEEKLY SCHEDULE', 'DAILY ORDERS', 'APPS', 'TITLE', 'DONE', 'CANCEL')
-  'de' = @('KALENDER', 'WOCHENPLAN', 'TAGESBEFEHLE', 'APPS', 'TITEL', 'ERLEDIGT', 'ABBRECHEN')
-  'fr' = @('CALENDRIER', 'PLANNING DE LA SEMAINE', 'ORDRES DU JOUR', 'APPLIS', 'TITRE', 'FAIT', 'ANNULER')
-  'es' = @('CALENDARIO', 'HORARIO SEMANAL', '\u00d3RDENES DIARIAS', 'APPS', 'T\u00cdTULO', 'HECHO', 'CANCELAR')
-  'pt' = @('CALEND\u00c1RIO', 'AGENDA SEMANAL', 'ORDENS DI\u00c1RIAS', 'APPS', 'T\u00cdTULO', 'FEITO', 'CANCELAR')
-  'ru' = @('\u041a\u0410\u041b\u0415\u041d\u0414\u0410\u0420\u042c', '\u0420\u0410\u0421\u041f\u0418\u0421\u0410\u041d\u0418\u0415 \u041d\u0415\u0414\u0415\u041b\u0418', '\u0415\u0416\u0415\u0414\u041d\u0415\u0412\u041d\u042b\u0415 \u041f\u0420\u0418\u041a\u0410\u0417\u042b', '\u041f\u0420\u041e\u0413\u0420\u0410\u041c\u041c\u042b', '\u041d\u0410\u0417\u0412\u0410\u041d\u0418\u0415', '\u0413\u041e\u0422\u041e\u0412\u041e', '\u041e\u0422\u041c\u0415\u041d\u0410')
-  'ja' = @('\u30ab\u30ec\u30f3\u30c0\u30fc', '\u9031\u9593\u30b9\u30b1\u30b8\u30e5\u30fc\u30eb', '\u30c7\u30a4\u30ea\u30fc\u6307\u4ee4', '\u30a2\u30d7\u30ea', '\u30bf\u30a4\u30c8\u30eb', '\u5b8c\u4e86', '\u30ad\u30e3\u30f3\u30bb\u30eb')
-  'ko' = @('\uce98\ub9b0\ub354', '\uc8fc\uac04 \uc77c\uc815\ud45c', '\uc77c\uc77c \uc9c0\ub839', '\uc571', '\uc81c\ubaa9', '\uc644\ub8cc', '\ucde8\uc18c')
-  'zh' = @('\u65e5\u5386', '\u6bcf\u5468\u65e5\u7a0b', '\u6bcf\u65e5\u6307\u4ee4', '\u5e94\u7528', '\u6807\u9898', '\u5b8c\u6210', '\u53d6\u6d88')
+  'en' = @('CALENDAR', 'WEEKLY SCHEDULE', 'DAILY ORDERS', 'APPS', 'TITLE', 'DONE', 'CANCEL', 'WEBSITE // ADDRESS', 'NAME (OPTIONAL)')
+  'de' = @('KALENDER', 'WOCHENPLAN', 'TAGESBEFEHLE', 'APPS', 'TITEL', 'ERLEDIGT', 'ABBRECHEN', 'WEBSEITE // ADRESSE', 'NAME (OPTIONAL)')
+  'fr' = @('CALENDRIER', 'PLANNING DE LA SEMAINE', 'ORDRES DU JOUR', 'APPLIS', 'TITRE', 'FAIT', 'ANNULER', 'SITE WEB // ADRESSE', 'NOM (FACULTATIF)')
+  'es' = @('CALENDARIO', 'HORARIO SEMANAL', '\u00d3RDENES DIARIAS', 'APPS', 'T\u00cdTULO', 'HECHO', 'CANCELAR', 'SITIO WEB // DIRECCI\u00d3N', 'NOMBRE (OPCIONAL)')
+  'pt' = @('CALEND\u00c1RIO', 'AGENDA SEMANAL', 'ORDENS DI\u00c1RIAS', 'APPS', 'T\u00cdTULO', 'FEITO', 'CANCELAR', 'SITE // ENDERE\u00c7O', 'NOME (OPCIONAL)')
+  'ru' = @('\u041a\u0410\u041b\u0415\u041d\u0414\u0410\u0420\u042c', '\u0420\u0410\u0421\u041f\u0418\u0421\u0410\u041d\u0418\u0415 \u041d\u0415\u0414\u0415\u041b\u0418', '\u0415\u0416\u0415\u0414\u041d\u0415\u0412\u041d\u042b\u0415 \u041f\u0420\u0418\u041a\u0410\u0417\u042b', '\u041f\u0420\u041e\u0413\u0420\u0410\u041c\u041c\u042b', '\u041d\u0410\u0417\u0412\u0410\u041d\u0418\u0415', '\u0413\u041e\u0422\u041e\u0412\u041e', '\u041e\u0422\u041c\u0415\u041d\u0410', '\u0421\u0410\u0419\u0422 // \u0410\u0414\u0420\u0415\u0421', '\u041d\u0410\u0417\u0412\u0410\u041d\u0418\u0415 (\u041d\u0415\u041e\u0411\u042f\u0417\u0410\u0422\u0415\u041b\u042c\u041d\u041e)')
+  'ja' = @('\u30ab\u30ec\u30f3\u30c0\u30fc', '\u9031\u9593\u30b9\u30b1\u30b8\u30e5\u30fc\u30eb', '\u30c7\u30a4\u30ea\u30fc\u6307\u4ee4', '\u30a2\u30d7\u30ea', '\u30bf\u30a4\u30c8\u30eb', '\u5b8c\u4e86', '\u30ad\u30e3\u30f3\u30bb\u30eb', '\u30a6\u30a7\u30d6\u30b5\u30a4\u30c8 // \u30a2\u30c9\u30ec\u30b9', '\u540d\u524d\uff08\u4efb\u610f\uff09')
+  'ko' = @('\uce98\ub9b0\ub354', '\uc8fc\uac04 \uc77c\uc815\ud45c', '\uc77c\uc77c \uc9c0\ub839', '\uc571', '\uc81c\ubaa9', '\uc644\ub8cc', '\ucde8\uc18c', '\uc6f9\uc0ac\uc774\ud2b8 // \uc8fc\uc18c', '\uc774\ub984 (\uc120\ud0dd)')
+  'zh' = @('\u65e5\u5386', '\u6bcf\u5468\u65e5\u7a0b', '\u6bcf\u65e5\u6307\u4ee4', '\u5e94\u7528', '\u6807\u9898', '\u5b8c\u6210', '\u53d6\u6d88', '\u7f51\u7ad9 // \u7f51\u5740', '\u540d\u79f0\uff08\u53ef\u9009\uff09')
 }
 function Get-AskText([string]$lang, [string]$kind) {
   $t = $AskText[$lang]
@@ -583,13 +952,69 @@ function Get-AskText([string]$lang, [string]$kind) {
   $head = if ($i -ge 0) { $w[$i] + ' // ' + $w[4] } else { $w[4] }
   return @($head, $w[5], $w[6])
 }
+# ADD WEBSITE's box: heading, done, cancel, the label of its optional name field.
+function Get-WebText([string]$lang) {
+  $t = $AskText[$lang]
+  if (-not $t) { $t = $AskText['en'] }
+  $w = @($t | ForEach-Object { [regex]::Unescape($_) })
+  return @($w[7], $w[5], $w[6], $w[8])
+}
 
 # ---------- program shortcuts ----------
 
-# One line per shortcut in shortcuts.txt: id <TAB> name <TAB> path. The path is only ever one the user picked
-# in the file window below; requests can open, rename, move or remove an entry, never name a file themselves.
+# One line per shortcut in shortcuts.txt: id <TAB> name <TAB> path [<TAB> flags]. The path is only ever one the
+# user picked in the file window below, or (flag w, version 8) a website address typed into the helper's own box;
+# requests can open, rename, move or remove an entry, never name a file or an address themselves. Flags (version 8):
+# w website, r a .ps1 added by version 8 or newer (it runs; one added earlier still opens as before, usually in
+# Notepad), h a script confirmed in the helper's own box to run without a window. Lines without flags stay
+# readable by older helpers; an older helper drops lines with flags when it next saves the list.
 $Apps = New-Object System.Collections.Generic.List[object]
 $IconCache = @{}
+$ScriptKinds = @('.cmd', '.bat', '.ps1')
+
+# A website shortcut: an absolute http or https address with a host, at most 2048 characters.
+function Test-WebUrl([string]$u) {
+  if (-not $u -or $u.Length -gt 2048) { return $false }
+  $uri = $null
+  if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri)) { return $false }
+  return [bool](($uri.Scheme -eq 'http' -or $uri.Scheme -eq 'https') -and $uri.Host)
+}
+
+# What was typed into ADD WEBSITE as an address, or '' when it is not one. "example.com" becomes https://example.com/;
+# spaces inside become %20. The stored (encoded) form must still pass Test-WebUrl when the list is read again.
+function ConvertTo-WebUrl([string]$s) {
+  $s = ($s -replace '[\x00-\x1f\x7f]', '').Trim()
+  if (-not $s) { return '' }
+  if ($s -notmatch '^[a-zA-Z][a-zA-Z0-9+.-]*://') { $s = 'https://' + $s }
+  $uri = $null
+  if (-not [Uri]::TryCreate($s, [UriKind]::Absolute, [ref]$uri)) { return '' }
+  $abs = $uri.AbsoluteUri
+  if (-not (Test-WebUrl $abs)) { return '' }
+  return $abs
+}
+
+function Get-Kind($entry) { if ($entry.web) { return '' }; return [IO.Path]::GetExtension($entry.path).ToLowerInvariant() }
+
+# A shortcut that runs as a script: .cmd and .bat (as they always did), and a .ps1 added by version 8 or newer.
+function Test-Script($entry) {
+  $k = Get-Kind $entry
+  return ($k -eq '.cmd' -or $k -eq '.bat' -or ($k -eq '.ps1' -and $entry.run))
+}
+
+# A shortcut's own picture (a website's icon or one you chose): icons\<id>.png.
+function Get-IconFile([string]$id) { return (Join-Path $IconDir ($id + '.png')) }
+
+# Also stops a website icon still being fetched for it from landing afterwards.
+function Remove-IconFile([string]$id) {
+  [YoRHaHelperIcon]::Delete((Get-IconFile $id))
+  $IconCache.Remove('own|' + $id)
+}
+
+# A website's icon, fetched on a thread of its own (only announced in a dry run).
+function Start-IconFetch($entry) {
+  if ($DryRun) { Write-Host "[DRY] would fetch the icon of: $($entry.name)"; return }
+  [YoRHaHelperFavicon]::Start($entry.path, (Get-IconFile $entry.id))
+}
 
 function Get-CleanName([string]$s, [int]$max) {
   $s = ($s -replace '[\x00-\x1f\x7f-\x9f\u2028\u2029]', ' ' -replace '\s+', ' ').Trim()
@@ -604,20 +1029,32 @@ function Get-CleanName([string]$s, [int]$max) {
 if (Test-Path -LiteralPath $AppsFile) {
   foreach ($line in [IO.File]::ReadAllLines($AppsFile, [Text.Encoding]::UTF8)) {
     $f = $line -split "`t"
-    if ($f.Length -ne 3 -or $f[0] -notmatch '^[0-9a-f]{8}$') { continue }
+    if ($f.Length -lt 3 -or $f.Length -gt 4 -or $f[0] -notmatch '^[0-9a-f]{8}$') { continue }
     $name = Get-CleanName $f[1] 40
     $file = $f[2]
+    $flags = if ($f.Length -eq 4) { $f[3] } else { '' }
+    $web = $flags.Contains('w')
     # A damaged or hand-edited line is skipped; it must never keep the helper from starting.
-    if (-not $name -or $file.IndexOfAny([IO.Path]::GetInvalidPathChars()) -ge 0) { continue }
-    try { if (-not [IO.Path]::IsPathRooted($file)) { continue } } catch { continue }
+    if (-not $name) { continue }
+    if ($web) {
+      if (-not (Test-WebUrl $file)) { continue }
+    } else {
+      if ($file.IndexOfAny([IO.Path]::GetInvalidPathChars()) -ge 0) { continue }
+      try { if (-not [IO.Path]::IsPathRooted($file)) { continue } } catch { continue }
+    }
     $dup = @($Apps | Where-Object { $_.id -eq $f[0] }).Count
-    if ($Apps.Count -lt $MaxApps -and -not $dup) { $Apps.Add([pscustomobject]@{ id = $f[0]; name = $name; path = $file }) }
+    if ($Apps.Count -lt $MaxApps -and -not $dup) {
+      $Apps.Add([pscustomobject]@{ id = $f[0]; name = $name; path = $file; web = $web; run = $flags.Contains('r'); hidden = $flags.Contains('h') })
+    }
   }
 }
 
 function Save-Apps {
   if (-not (Test-Path -LiteralPath $KeyDir)) { New-Item -ItemType Directory -Path $KeyDir | Out-Null }
-  $lines = @($Apps | ForEach-Object { $_.id + "`t" + $_.name + "`t" + $_.path })
+  $lines = @($Apps | ForEach-Object {
+    $fl = $(if ($_.web) { 'w' } else { '' }) + $(if ($_.run) { 'r' } else { '' }) + $(if ($_.hidden) { 'h' } else { '' })
+    $_.id + "`t" + $_.name + "`t" + $_.path + $(if ($fl) { "`t" + $fl } else { '' })
+  })
   [IO.File]::WriteAllLines($AppsFile, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false)))
 }
 
@@ -635,7 +1072,28 @@ function Test-AppFile([string]$file) {
   try { return [bool](Test-Path -LiteralPath $file) } catch { return $false }
 }
 
-function Get-AppIcon([string]$file) {
+function Get-AppIcon($entry) {
+  # Its own picture first (one cache entry per shortcut, read again when the file changes), then the one
+  # Windows shows for it.
+  $own = Get-IconFile $entry.id
+  $fi = $null
+  try { $fi = Get-Item -LiteralPath $own -ErrorAction Stop } catch { }
+  if ($fi) {
+    $ck = 'own|' + $entry.id
+    $c = $IconCache[$ck]
+    if (-not $c -or $c.ticks -ne $fi.LastWriteTimeUtc.Ticks) {
+      $png = ''
+      if ($fi.Length -le 29000) { try { $png = [Convert]::ToBase64String([IO.File]::ReadAllBytes($own)) } catch { } }
+      $c = @{ ticks = $fi.LastWriteTimeUtc.Ticks; png = $png }
+      $IconCache[$ck] = $c
+    }
+    if ($c.png) { return $c.png }
+  }
+  if ($entry.web) {
+    if (-not $IconCache.ContainsKey('type|.url')) { $IconCache['type|.url'] = [YoRHaHelperIcon]::PngForType('.url') }
+    return $IconCache['type|.url']
+  }
+  $file = $entry.path
   if (-not $IconCache.ContainsKey($file)) {
     $png = ''
     if (-not (Test-NetPath $file) -and (Test-AppFile $file)) { $png = [YoRHaHelperIcon]::Png($file) }
@@ -644,14 +1102,21 @@ function Get-AppIcon([string]$file) {
   return $IconCache[$file]
 }
 
-# The list for the wallpaper: names, file kinds and icons. Locations stay in the helper.
+# The list for the wallpaper: names, kinds and icons. Locations and addresses stay in the helper.
 function Get-AppsJson {
   $items = foreach ($a in $Apps) {
-    $kind = ([IO.Path]::GetExtension($a.path).TrimStart('.').ToLowerInvariant()) -replace '[^a-z0-9]', ''
-    if ($kind.Length -gt 8) { $kind = $kind.Substring(0, 8) }
-    $missing = if (Test-AppFile $a.path) { 'false' } else { 'true' }
+    if ($a.web) {
+      $kind = 'web'
+      $missing = 'false'
+    } else {
+      $kind = ([IO.Path]::GetExtension($a.path).TrimStart('.').ToLowerInvariant()) -replace '[^a-z0-9]', ''
+      if ($kind.Length -gt 8) { $kind = $kind.Substring(0, 8) }
+      $missing = if (Test-AppFile $a.path) { 'false' } else { 'true' }
+    }
+    $hidden = if ($a.hidden) { 'true' } else { 'false' }
+    $script = if (Test-Script $a) { 'true' } else { 'false' }
     '{"id":"' + $a.id + '","name":' + (ConvertTo-JsonString $a.name) + ',"kind":"' + $kind + '","missing":' + $missing +
-      ',"icon":"' + (Get-AppIcon $a.path) + '"}'
+      ',"script":' + $script + ',"hidden":' + $hidden + ',"icon":"' + (Get-AppIcon $a) + '"}'
   }
   return '{"ok":true,"max":' + $MaxApps + ',"apps":[' + ((@($items)) -join ',') + ']}'
 }
@@ -669,15 +1134,15 @@ function New-AppId {
 
 # The file window's words are the helper's own; pages choose only the language. \u escapes keep this file ASCII.
 $PickText = @{
-  'en' = @('YoRHa Helper // Add a shortcut to YoRHa Terminal', 'Programs and shortcuts', 'All files')
-  'de' = @('YoRHa Helper // Verkn\u00fcpfung zu YoRHa Terminal hinzuf\u00fcgen', 'Programme und Verkn\u00fcpfungen', 'Alle Dateien')
-  'fr' = @('YoRHa Helper // Ajouter un raccourci \u00e0 YoRHa Terminal', 'Programmes et raccourcis', 'Tous les fichiers')
-  'es' = @('YoRHa Helper // A\u00f1adir un acceso directo a YoRHa Terminal', 'Programas y accesos directos', 'Todos los archivos')
-  'pt' = @('YoRHa Helper // Adicionar um atalho ao YoRHa Terminal', 'Programas e atalhos', 'Todos os arquivos')
-  'ru' = @('YoRHa Helper // \u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u044f\u0440\u043b\u044b\u043a \u0432 YoRHa Terminal', '\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b \u0438 \u044f\u0440\u043b\u044b\u043a\u0438', '\u0412\u0441\u0435 \u0444\u0430\u0439\u043b\u044b')
-  'ja' = @('YoRHa Helper // YoRHa Terminal \u306b\u30b7\u30e7\u30fc\u30c8\u30ab\u30c3\u30c8\u3092\u8ffd\u52a0', '\u30d7\u30ed\u30b0\u30e9\u30e0\u3068\u30b7\u30e7\u30fc\u30c8\u30ab\u30c3\u30c8', '\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb')
-  'ko' = @('YoRHa Helper // YoRHa Terminal\uc5d0 \ubc14\ub85c \uac00\uae30 \ucd94\uac00', '\ud504\ub85c\uadf8\ub7a8 \ubc0f \ubc14\ub85c \uac00\uae30', '\ubaa8\ub4e0 \ud30c\uc77c')
-  'zh' = @('YoRHa Helper // \u5411 YoRHa Terminal \u6dfb\u52a0\u5feb\u6377\u65b9\u5f0f', '\u7a0b\u5e8f\u548c\u5feb\u6377\u65b9\u5f0f', '\u6240\u6709\u6587\u4ef6')
+  'en' = @('YoRHa Helper // Add a shortcut to YoRHa Terminal', 'Programs and shortcuts', 'All files', 'Scripts')
+  'de' = @('YoRHa Helper // Verkn\u00fcpfung zu YoRHa Terminal hinzuf\u00fcgen', 'Programme und Verkn\u00fcpfungen', 'Alle Dateien', 'Skripte')
+  'fr' = @('YoRHa Helper // Ajouter un raccourci \u00e0 YoRHa Terminal', 'Programmes et raccourcis', 'Tous les fichiers', 'Scripts')
+  'es' = @('YoRHa Helper // A\u00f1adir un acceso directo a YoRHa Terminal', 'Programas y accesos directos', 'Todos los archivos', 'Scripts')
+  'pt' = @('YoRHa Helper // Adicionar um atalho ao YoRHa Terminal', 'Programas e atalhos', 'Todos os arquivos', 'Scripts')
+  'ru' = @('YoRHa Helper // \u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u044f\u0440\u043b\u044b\u043a \u0432 YoRHa Terminal', '\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b \u0438 \u044f\u0440\u043b\u044b\u043a\u0438', '\u0412\u0441\u0435 \u0444\u0430\u0439\u043b\u044b', '\u0421\u043a\u0440\u0438\u043f\u0442\u044b')
+  'ja' = @('YoRHa Helper // YoRHa Terminal \u306b\u30b7\u30e7\u30fc\u30c8\u30ab\u30c3\u30c8\u3092\u8ffd\u52a0', '\u30d7\u30ed\u30b0\u30e9\u30e0\u3068\u30b7\u30e7\u30fc\u30c8\u30ab\u30c3\u30c8', '\u3059\u3079\u3066\u306e\u30d5\u30a1\u30a4\u30eb', '\u30b9\u30af\u30ea\u30d7\u30c8')
+  'ko' = @('YoRHa Helper // YoRHa Terminal\uc5d0 \ubc14\ub85c \uac00\uae30 \ucd94\uac00', '\ud504\ub85c\uadf8\ub7a8 \ubc0f \ubc14\ub85c \uac00\uae30', '\ubaa8\ub4e0 \ud30c\uc77c', '\uc2a4\ud06c\ub9bd\ud2b8')
+  'zh' = @('YoRHa Helper // \u5411 YoRHa Terminal \u6dfb\u52a0\u5feb\u6377\u65b9\u5f0f', '\u7a0b\u5e8f\u548c\u5feb\u6377\u65b9\u5f0f', '\u6240\u6709\u6587\u4ef6', '\u811a\u672c')
 }
 function Get-PickText([string]$lang) {
   $t = $PickText[$lang]
@@ -690,12 +1155,49 @@ function Get-PickText([string]$lang) {
 # page that asked for it goes away.
 function Start-Picker([string]$lang) {
   $t = Get-PickText $lang
-  $filter = ($t[1] -replace '\|', ' ') + '|*.exe;*.lnk;*.url;*.appref-ms|' + ($t[2] -replace '\|', ' ') + '|*.*'
+  $filter = ($t[1] -replace '\|', ' ') + '|*.exe;*.lnk;*.url;*.appref-ms|' + ($t[3] -replace '\|', ' ') + '|*.cmd;*.bat;*.ps1|' +
+    ($t[2] -replace '\|', ' ') + '|*.*'
   return [YoRHaHelperUi]::Pick($t[0], $filter, [Environment]::GetFolderPath('Desktop'), 180)
 }
 
+$PickIconText = @{
+  'en' = @('YoRHa Helper // Choose an icon for a shortcut', 'Pictures, icons and programs')
+  'de' = @('YoRHa Helper // Symbol f\u00fcr eine Verkn\u00fcpfung w\u00e4hlen', 'Bilder, Symbole und Programme')
+  'fr' = @('YoRHa Helper // Choisir une ic\u00f4ne pour un raccourci', 'Images, ic\u00f4nes et programmes')
+  'es' = @('YoRHa Helper // Elegir un icono para un acceso directo', 'Im\u00e1genes, iconos y programas')
+  'pt' = @('YoRHa Helper // Escolher um \u00edcone para um atalho', 'Imagens, \u00edcones e programas')
+  'ru' = @('YoRHa Helper // \u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0437\u043d\u0430\u0447\u043e\u043a \u0434\u043b\u044f \u044f\u0440\u043b\u044b\u043a\u0430', '\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u044f, \u0437\u043d\u0430\u0447\u043a\u0438 \u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u044b')
+  'ja' = @('YoRHa Helper // \u30b7\u30e7\u30fc\u30c8\u30ab\u30c3\u30c8\u306e\u30a2\u30a4\u30b3\u30f3\u3092\u9078\u629e', '\u753b\u50cf\u3001\u30a2\u30a4\u30b3\u30f3\u3001\u30d7\u30ed\u30b0\u30e9\u30e0')
+  'ko' = @('YoRHa Helper // \ubc14\ub85c \uac00\uae30 \uc544\uc774\ucf58 \uc120\ud0dd', '\uc774\ubbf8\uc9c0, \uc544\uc774\ucf58 \ubc0f \ud504\ub85c\uadf8\ub7a8')
+  'zh' = @('YoRHa Helper // \u4e3a\u5feb\u6377\u65b9\u5f0f\u9009\u62e9\u56fe\u6807', '\u56fe\u7247\u3001\u56fe\u6807\u548c\u7a0b\u5e8f')
+}
+
+# NO WINDOW (version 8) asks in the helper's own box first, naming the file itself (a name in the list can be
+# changed by any page holding the key, the file name cannot). Text, button; CANCEL comes from $AskText.
+$ConfirmText = @{
+  'en' = @('Run {file} without a window? You will not see it while it runs. If you did not ask for this in YoRHa Terminal, press CANCEL.', 'NO WINDOW')
+  'de' = @('{file} ohne Fenster ausf\u00fchren? W\u00e4hrend es l\u00e4uft, siehst du es nicht. Wenn du das nicht in YoRHa Terminal angefordert hast, dr\u00fccke ABBRECHEN.', 'OHNE FENSTER')
+  'fr' = @('Ex\u00e9cuter {file} sans fen\u00eatre ? Vous ne le verrez pas pendant son ex\u00e9cution. Si vous ne l\u0027avez pas demand\u00e9 dans YoRHa Terminal, appuyez sur ANNULER.', 'SANS FEN\u00caTRE')
+  'es' = @('\u00bfEjecutar {file} sin ventana? No lo ver\u00e1s mientras se ejecuta. Si no lo pediste en YoRHa Terminal, pulsa CANCELAR.', 'SIN VENTANA')
+  'pt' = @('Executar {file} sem janela? Voc\u00ea n\u00e3o o ver\u00e1 enquanto ele roda. Se voc\u00ea n\u00e3o pediu isso no YoRHa Terminal, clique em CANCELAR.', 'SEM JANELA')
+  'ru' = @('\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0442\u044c {file} \u0431\u0435\u0437 \u043e\u043a\u043d\u0430? \u041f\u043e\u043a\u0430 \u043e\u043d \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442, \u0432\u044b \u0435\u0433\u043e \u043d\u0435 \u0443\u0432\u0438\u0434\u0438\u0442\u0435. \u0415\u0441\u043b\u0438 \u0432\u044b \u043d\u0435 \u043f\u0440\u043e\u0441\u0438\u043b\u0438 \u043e\u0431 \u044d\u0442\u043e\u043c \u0432 YoRHa Terminal, \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u041e\u0422\u041c\u0415\u041d\u0410.', '\u0411\u0415\u0417 \u041e\u041a\u041d\u0410')
+  'ja' = @('{file} \u3092\u30a6\u30a3\u30f3\u30c9\u30a6\u306a\u3057\u3067\u5b9f\u884c\u3057\u307e\u3059\u304b\uff1f\u5b9f\u884c\u4e2d\u306f\u8868\u793a\u3055\u308c\u307e\u305b\u3093\u3002YoRHa Terminal \u3067\u4f9d\u983c\u3057\u3066\u3044\u306a\u3044\u5834\u5408\u306f \u30ad\u30e3\u30f3\u30bb\u30eb \u3092\u62bc\u3057\u3066\u304f\u3060\u3055\u3044\u3002', '\u30a6\u30a3\u30f3\u30c9\u30a6\u306a\u3057')
+  'ko' = @('{file}\uc744(\ub97c) \ucc3d \uc5c6\uc774 \uc2e4\ud589\ud560\uae4c\uc694? \uc2e4\ud589\ub418\ub294 \ub3d9\uc548 \ubcf4\uc774\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. YoRHa Terminal\uc5d0\uc11c \uc694\uccad\ud558\uc9c0 \uc54a\uc558\ub2e4\uba74 \ucde8\uc18c\ub97c \ub204\ub974\uc138\uc694.', '\ucc3d \uc5c6\uc74c')
+  'zh' = @('\u8981\u5728\u65e0\u7a97\u53e3\u72b6\u6001\u4e0b\u8fd0\u884c {file} \u5417\uff1f\u8fd0\u884c\u671f\u95f4\u4f60\u5c06\u770b\u4e0d\u5230\u5b83\u3002\u5982\u679c\u8fd9\u4e0d\u662f\u4f60\u5728 YoRHa Terminal \u4e2d\u53d1\u8d77\u7684\uff0c\u8bf7\u6309\u201c\u53d6\u6d88\u201d\u3002', '\u65e0\u7a97\u53e3')
+}
+
+# CHANGE ICON (version 8): the same file window, for a picture, an .ico or a program whose icon you want.
+function Start-IconPicker([string]$lang) {
+  $t = $PickIconText[$lang]
+  if (-not $t) { $t = $PickIconText['en'] }
+  $t = @($t | ForEach-Object { [regex]::Unescape($_) })
+  $all = (Get-PickText $lang)[2]
+  $filter = ($t[1] -replace '\|', ' ') + '|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.ico;*.exe;*.lnk|' + ($all -replace '\|', ' ') + '|*.*'
+  return [YoRHaHelperUi]::Pick($t[0], $filter, [Environment]::GetFolderPath('MyPictures'), 180)
+}
+
 # Opening is limited to one program a second and ten a minute; the file window to one every 3 seconds.
-$AppGate = @{ pickNext = [DateTime]::MinValue; opened = New-Object System.Collections.Generic.Queue[DateTime] }
+$AppGate = @{ pickNext = [DateTime]::MinValue; iconNext = @{}; opened = New-Object System.Collections.Generic.Queue[DateTime] }
 function Test-OpenGate {
   $now = [DateTime]::UtcNow
   while ($AppGate.opened.Count -and ($now - $AppGate.opened.Peek()).TotalSeconds -ge 60) { [void]$AppGate.opened.Dequeue() }
@@ -709,8 +1211,22 @@ function Open-App($entry) {
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $entry.path
   $psi.UseShellExecute = $true
-  $dir = Split-Path -Parent $entry.path
-  if ($dir) { $psi.WorkingDirectory = $dir }
+  if (-not $entry.web) {
+    $dir = Split-Path -Parent $entry.path
+    if ($dir) { $psi.WorkingDirectory = $dir }
+    # A .ps1 added by version 8 runs (Windows would open it in Notepad). It is a file you chose yourself, so
+    # PowerShell's execution policy is not asked again. Everything starts through the shell (UseShellExecute), so
+    # nothing inherits the helper's handles, its listening socket included. A script set to NO WINDOW (confirmed in
+    # the helper's own box) gets a console that starts hidden, the way the helper's own sign-in start works.
+    if (Test-Script $entry) {
+      if ((Get-Kind $entry) -eq '.ps1') {
+        $psi.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass ' + $(if ($entry.hidden) { '-WindowStyle Hidden ' } else { '' }) +
+          '-File "' + $entry.path + '"'
+      }
+      if ($entry.hidden) { $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden }
+    }
+  }
   $proc = [System.Diagnostics.Process]::Start($psi)
   if ($proc) { $proc.Dispose() }
 }
@@ -766,7 +1282,7 @@ function Get-Query([string]$query, [string]$name) {
 # a connection that is slow to send its headers (or never sends them) cannot hold anything up.
 $Clients = New-Object System.Collections.Generic.List[object]
 # The open window of each kind (its connection), or $null. At most one of each.
-$WinOpen = @{ pair = $null; input = $null; pick = $null }
+$WinOpen = @{ pair = $null; input = $null; pick = $null; web = $null; confirm = $null }
 $Scratch = New-Object byte[] 8192
 $MaxHalf = 16           # connections still sending their headers; a new one drops the oldest
 $HeadSeconds = 3        # time to send the headers
@@ -778,7 +1294,7 @@ function New-Client($sock) {
   $sock.NoDelay = $true
   return [pscustomobject]@{
     sock = $sock; buf = (New-Object byte[] 8192); len = 0; since = [DateTime]::UtcNow; state = 'head'
-    kind = ''; job = $null; opened = [DateTime]::MinValue; drained = 0; code = ''; replied = $false
+    kind = ''; job = $null; opened = [DateTime]::MinValue; drained = 0; code = ''; replied = $false; target = ''
   }
 }
 
@@ -861,6 +1377,65 @@ function Complete-Window($cl, [bool]$forced) {
       $InputGate.next = [DateTime]::UtcNow.AddSeconds(2)
       if (-not $ok) { Send-Reply $cl 200 'OK' '{"ok":false,"cancel":true}' }
       else { Send-Reply $cl 200 'OK' ('{"ok":true,"text":' + (ConvertTo-JsonString $text) + '}') }
+    } elseif ($kind -eq 'web') {
+      # ADD WEBSITE: the address you typed in the helper's own box. Added even if the page went away meanwhile.
+      $AppGate.pickNext = [DateTime]::UtcNow.AddSeconds(3)
+      $url = if ($ok) { ConvertTo-WebUrl $text } else { '' }
+      if (-not $ok -or -not ([string]$text).Trim()) {
+        Send-Reply $cl 200 'OK' '{"ok":false,"cancel":true}'
+      } elseif (-not $url) {
+        Send-Reply $cl 200 'OK' '{"ok":false,"error":"url"}'
+      } else {
+        $same = $null
+        # Paths and queries are case-sensitive in an address.
+        foreach ($a in $Apps) { if ($a.web -and $a.path -ceq $url) { $same = $a } }
+        if ($same) {
+          Send-Reply $cl 200 'OK' ('{"ok":true,"same":true,"id":"' + $same.id + '"}')
+        } elseif ($Apps.Count -ge $MaxApps) {
+          Send-Reply $cl 200 'OK' '{"ok":false,"error":"full"}'
+        } else {
+          # The name typed under the address, else the site's host.
+          $name = Get-CleanName ([string]$job.Text2) 40
+          if (-not $name) { $name = Get-CleanName (([Uri]$url).Host -replace '^www\.', '') 40 }
+          if (-not $name) { $name = 'WEB' }
+          $id = New-AppId
+          $new = [pscustomobject]@{ id = $id; name = $name; path = $url; web = $true; run = $false; hidden = $false }
+          $Apps.Add($new)
+          Save-Apps
+          Start-IconFetch $new
+          if ($DryRun) { Write-Host "[DRY] added a website: $name" }
+          Send-Reply $cl 200 'OK' ('{"ok":true,"id":"' + $id + '","fetching":true}')
+        }
+      }
+    } elseif ($kind -eq 'confirm') {
+      # NO WINDOW, confirmed (or not) in the helper's own box.
+      $AppGate.pickNext = [DateTime]::UtcNow.AddSeconds(3)
+      $entry = Find-App $cl.target
+      if (-not $ok) {
+        Send-Reply $cl 200 'OK' '{"ok":false,"cancel":true}'
+      } elseif (-not $entry -or -not (Test-Script $entry)) {
+        Send-Reply $cl 404 'Not Found' '{"ok":false,"error":"id"}'
+      } else {
+        $entry.hidden = $true
+        Save-Apps
+        if ($DryRun) { Write-Host "[DRY] no window for: $($entry.name)" }
+        Send-Reply $cl 200 'OK' '{"ok":true}'
+      }
+    } elseif ($cl.target) {
+      # CHANGE ICON: a picture, .ico or program chosen in the helper's own file window.
+      $AppGate.pickNext = [DateTime]::UtcNow.AddSeconds(3)
+      $entry = Find-App $cl.target
+      if (-not $ok -or -not $text) {
+        Send-Reply $cl 200 'OK' '{"ok":false,"cancel":true}'
+      } elseif (-not $entry) {
+        Send-Reply $cl 404 'Not Found' '{"ok":false,"error":"id"}'
+      } elseif ([YoRHaHelperIcon]::SaveFrom($text, (Get-IconFile $entry.id))) {
+        $IconCache.Remove('own|' + $entry.id)
+        if ($DryRun) { Write-Host "[DRY] new icon for: $($entry.name)" }
+        Send-Reply $cl 200 'OK' '{"ok":true}'
+      } else {
+        Send-Reply $cl 200 'OK' '{"ok":false,"error":"icon"}'
+      }
     } else {
       $AppGate.pickNext = [DateTime]::UtcNow.AddSeconds(3)
       # A file the user chose in the helper's own window is added even if the page went away meanwhile.
@@ -868,7 +1443,7 @@ function Complete-Window($cl, [bool]$forced) {
         Send-Reply $cl 200 'OK' '{"ok":false,"cancel":true}'
       } else {
         $same = $null
-        foreach ($a in $Apps) { if ($a.path -eq $text) { $same = $a } }
+        foreach ($a in $Apps) { if (-not $a.web -and $a.path -eq $text) { $same = $a } }
         if ($same) {
           Send-Reply $cl 200 'OK' ('{"ok":true,"same":true,"id":"' + $same.id + '"}')
         } elseif ($Apps.Count -ge $MaxApps) {
@@ -877,7 +1452,9 @@ function Complete-Window($cl, [bool]$forced) {
           $name = Get-CleanName ([IO.Path]::GetFileNameWithoutExtension($text)) 40
           if (-not $name) { $name = 'APP' }
           $id = New-AppId
-          $Apps.Add([pscustomobject]@{ id = $id; name = $name; path = $text })
+          # A .ps1 chosen now runs when opened (r); one added by an older helper keeps opening as it did.
+          $run = [IO.Path]::GetExtension($text).ToLowerInvariant() -eq '.ps1'
+          $Apps.Add([pscustomobject]@{ id = $id; name = $name; path = $text; web = $false; run = $run; hidden = $false })
           Save-Apps
           if ($DryRun) { Write-Host "[DRY] added a shortcut: $name" }
           Send-Reply $cl 200 'OK' ('{"ok":true,"id":"' + $id + '"}')
@@ -927,7 +1504,7 @@ function Invoke-Request($cl, [int]$end) {
     Send-Reply $cl 204 'No Content' ''
   } elseif ($method -eq 'GET' -and $path -eq '/yorha/ping') {
     $isPaired = if (Test-Key $key) { 'true' } else { 'false' }
-    Send-Reply $cl 200 'OK' ('{"ok":true,"app":"' + $App + '","version":' + $Version + ',"input":true,"pair":true,"apps":true,"threads":true,"stats":true,"paired":' + $isPaired + '}')
+    Send-Reply $cl 200 'OK' ('{"ok":true,"app":"' + $App + '","version":' + $Version + ',"input":true,"pair":true,"apps":true,"threads":true,"stats":true,"web":true,"paired":' + $isPaired + '}')
   } elseif (-not (Test-Origin $origin)) {
     if ($DryRun) { Write-Host '[DRY] refused a request from a website' }
     Send-Reply $cl 403 'Forbidden' '{"ok":false,"error":"origin"}'
@@ -990,13 +1567,74 @@ function Invoke-Request($cl, [int]$end) {
       $job = Start-Picker ((Get-Query $query 'lang').ToLowerInvariant())
       Start-Window $cl 'pick' $job
     }
-  } elseif ($method -eq 'POST' -and $path -match '^/yorha/apps/(open|rename|move|remove)$') {
+  } elseif ($method -eq 'POST' -and $path -eq '/yorha/apps/addweb') {
+    # The page asks for the box only; the address is typed there, in the helper's own window.
+    if ($Apps.Count -ge $MaxApps) {
+      Send-Reply $cl 200 'OK' '{"ok":false,"error":"full"}'
+    } elseif ($WinOpen.web -or [DateTime]::UtcNow -lt $AppGate.pickNext) {
+      Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
+    } else {
+      $wt = Get-WebText ((Get-Query $query 'lang').ToLowerInvariant())
+      if ($DryRun) { Write-Host '[DRY] opening the website box' }
+      $job = [YoRHaHelperUi]::Ask($wt[0], '', 2048, $wt[1], $wt[2], '', '', 180, $wt[3], 40)
+      Start-Window $cl 'web' $job
+    }
+  } elseif ($method -eq 'POST' -and $path -match '^/yorha/apps/(open|rename|move|remove|icon|autoicon|hidden)$') {
     $verb = $Matches[1]
     $entry = Find-App (Get-Query $query 'id')
     if (-not $entry) {
       Send-Reply $cl 404 'Not Found' '{"ok":false,"error":"id"}'
+    } elseif ($verb -eq 'icon') {
+      if ($WinOpen.pick -or [DateTime]::UtcNow -lt $AppGate.pickNext) {
+        Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
+      } else {
+        if ($DryRun) { Write-Host '[DRY] opening the icon window' }
+        $job = Start-IconPicker ((Get-Query $query 'lang').ToLowerInvariant())
+        Start-Window $cl 'pick' $job
+        $cl.target = $entry.id
+      }
+    } elseif ($verb -eq 'autoicon') {
+      # Back to the automatic icon: a website's own (fetched again, at most once in 5 s per shortcut), or the one
+      # Windows shows for a file.
+      $now = [DateTime]::UtcNow
+      if ($entry.web -and $AppGate.iconNext.ContainsKey($entry.id) -and $now -lt $AppGate.iconNext[$entry.id]) {
+        Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
+      } else {
+        Remove-IconFile $entry.id
+        if ($entry.web) {
+          $AppGate.iconNext[$entry.id] = $now.AddSeconds(5)
+          Start-IconFetch $entry
+        }
+        $fetching = if ($entry.web) { 'true' } else { 'false' }
+        Send-Reply $cl 200 'OK' ('{"ok":true,"fetching":' + $fetching + '}')
+      }
+    } elseif ($verb -eq 'hidden') {
+      # Back to a window: at once. Without a window: only once you confirm it in the helper's own box, so a page
+      # holding the key cannot make a script of yours run unseen.
+      if (-not (Test-Script $entry)) {
+        Send-Reply $cl 400 'Bad Request' '{"ok":false,"error":"kind"}'
+      } elseif ((Get-Query $query 'on') -ne '1') {
+        $entry.hidden = $false
+        Save-Apps
+        Send-Reply $cl 200 'OK' '{"ok":true}'
+      } elseif ($entry.hidden) {
+        Send-Reply $cl 200 'OK' '{"ok":true}'
+      } elseif ($WinOpen.confirm -or [DateTime]::UtcNow -lt $AppGate.pickNext) {
+        Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
+      } else {
+        $lang = (Get-Query $query 'lang').ToLowerInvariant()
+        $ct = $ConfirmText[$lang]
+        if (-not $ct) { $ct = $ConfirmText['en'] }
+        $ct = @($ct | ForEach-Object { [regex]::Unescape($_) })
+        $cancel = (Get-WebText $lang)[2]
+        $note = $ct[0].Replace('{file}', [IO.Path]::GetFileName($entry.path))
+        if ($DryRun) { Write-Host '[DRY] asking to confirm NO WINDOW' }
+        $job = [YoRHaHelperUi]::Ask(('YORHA HELPER // ' + $ct[1]), '', 0, $ct[1], $cancel, 'YoRHa Helper', $note, 90)
+        Start-Window $cl 'confirm' $job
+        $cl.target = $entry.id
+      }
     } elseif ($verb -eq 'open') {
-      if (-not (Test-AppFile $entry.path)) {
+      if (-not $entry.web -and -not (Test-AppFile $entry.path)) {
         Send-Reply $cl 200 'OK' '{"ok":false,"error":"missing"}'
       } elseif (-not (Test-OpenGate)) {
         Send-Reply $cl 429 'Too Many Requests' '{"ok":false,"error":"wait"}'
@@ -1034,6 +1672,7 @@ function Invoke-Request($cl, [int]$end) {
     } else {
       [void]$Apps.Remove($entry)
       $IconCache.Remove($entry.path)
+      try { Remove-IconFile $entry.id } catch { }
       Save-Apps
       if ($DryRun) { Write-Host "[DRY] removed a shortcut: $($entry.name)" }
       Send-Reply $cl 200 'OK' '{"ok":true}'
