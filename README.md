@@ -79,6 +79,16 @@ Updating from an older copy: replace the files in your folder and double-click `
 
 **The pairing key and other wallpapers.** Wallpaper Engine keeps one shared storage for all web wallpapers, so another wallpaper you install could read YoRHa Terminal's pairing key. With it, a page can do only what YoRHa Terminal does: press the media keys, open the text box (with the helper's own heading, and it only gets what you type into that box), open, rename, move or remove entries of your shortcut list, and read the PC stats. It cannot add a program to the list, name a file, or run a command (with version 8 it can open the file window to change a shortcut's icon, where only you choose, and ask to run a script without a window, which only happens if you confirm it in the helper's own box). Run `YoRHaHelper.ps1 -Forget` (or Uninstall) to cancel every key, then pair again.
 
+## NVIDIA overlay thinks the wallpaper is a game
+
+If you use the NVIDIA app, any Wallpaper Engine web wallpaper (this one included) can make its overlay think a game is running: "Press Alt+Z to open the NVIDIA overlay" pops up on the desktop, and Game Filters (Alt+F3) turn grey in your real games and say "Run a supported game".
+
+The cause is on NVIDIA's side. Its driver has a built-in profile called "Wallpaper Engine" that lists `webwallpaper64.exe`, the program Wallpaper Engine runs every web wallpaper in, and the overlay treats programs in a profile as games. NVIDIA's block list covers Wallpaper Engine's main programs (`wallpaper32.exe` and `wallpaper64.exe`, which run scene and video wallpapers) but not this one.
+
+**Fix:** **[download NvidiaOverlayFix.zip](https://github.com/CalebFrums/yorha-terminal/raw/main/NvidiaOverlayFix.zip)**, unzip it, double-click `Fix-NVIDIA-Overlay.cmd`, then restart Wallpaper Engine. It removes `webwallpaper64.exe` from that driver profile and changes nothing else; web wallpapers then use your global NVIDIA settings like any other program. It needs no admin rights and sends nothing anywhere. `Undo-NVIDIA-Overlay-Fix.cmd` puts the entry back. A clean driver reinstall can bring the problem back; run the fix again. If you prefer a tool you already know, [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) does the same: open the profile "Wallpaper Engine" and remove `webwallpaper64.exe` from its applications.
+
+How we checked: a small test program that opens a GPU window counts as "not a game" in the NVIDIA overlay's log (`C:\ProgramData\NVIDIA Corporation\ShadowPlay\CaptureCore.log`) under any name or folder, but as a game once it is named `webwallpaper64.exe`. After the fix it is "not a game" under that name too.
+
 ## Demo notes
 
 The demo runs the same files Wallpaper Engine does, but in a browser. Some parts need Wallpaper Engine:
@@ -133,6 +143,7 @@ To use it in Wallpaper Engine, subscribe on the Workshop. Or open the editor, cr
 | `planner.js` | CALENDAR, WEEKLY SCHEDULE, alerts, the desktop agenda and the on-screen keyboard |
 | `sfx.js`, `nier-sounds.js` | The sound engine with the original sounds; `nier-sounds.js` is empty here (the NieR set, made by `tools/nier_sounds.mjs`) |
 | `helper/` | YoRHa Helper: music buttons, real-keyboard typing, program shortcuts and PC stats (optional, runs on your PC only) |
+| `nvidia-fix/` | Stops the NVIDIA overlay treating web wallpapers as games (also as `NvidiaOverlayFix.zip`, see [above](#nvidia-overlay-thinks-the-wallpaper-is-a-game)) |
 | `podlines.js` | The Pod's dialogue banks |
 | `i18n.js`, `i18n/*.txt`, `lang/*.js` | Translations. Edit `i18n/<code>.txt`, then run `node tools/build_i18n.mjs` |
 | `project.json` | Wallpaper Engine project and its properties |

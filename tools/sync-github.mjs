@@ -3,7 +3,8 @@
 // The repo gets the runtime files, translations and dev tools, but never the NieRCharacters renders or the
 // NieRSounds set: its bundled.js and nier-sounds.js are written empty, so the live demo asks for nothing it does not have.
 // project.json comes from the installed Wallpaper Engine project when it exists (that copy is the source
-// of truth). README.md, LICENSE, .nojekyll and .git in the repo folder are left alone. Also builds YoRHaHelper.zip.
+// of truth). README.md, LICENSE, .nojekyll and .git in the repo folder are left alone. Also builds YoRHaHelper.zip
+// and NvidiaOverlayFix.zip.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const DEST = path.resolve(process.argv[2] || path.join(ROOT, '..', 'YoRHaTermina
 const INSTALLED = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\wallpaper_engine\\projects\\myprojects\\yorha_terminal';
 
 const list = ['index.html', 'style.css', 'i18n.js', 'main.js', 'games.js', 'breach3d.js', 'planner.js', 'pinyin.js', 'podlines.js', 'sfx.js', 'preview.gif'];
-for (const dir of ['lang', 'i18n', 'vendor', 'tools', 'helper']) {
+for (const dir of ['lang', 'i18n', 'vendor', 'tools', 'helper', 'nvidia-fix']) {
   for (const f of fs.readdirSync(path.join(ROOT, dir))) {
     if (fs.statSync(path.join(ROOT, dir, f)).isFile()) list.push(dir + '/' + f);
   }
@@ -41,10 +42,15 @@ fs.writeFileSync(path.join(DEST, 'nier-sounds.js'),
 
 console.log('[OK] ' + (list.length + 3) + ' files -> ' + DEST);
 
-// YoRHaHelper.zip: the helper folder as one download (the README and the wallpaper's SYSTEM > YORHA HELPER
-// page link to it). Built with Windows' own tar, which writes .zip files.
-const zip = path.join(DEST, 'YoRHaHelper.zip');
-if (fs.existsSync(zip)) fs.unlinkSync(zip);
-const helperFiles = fs.readdirSync(path.join(ROOT, 'helper')).filter((f) => fs.statSync(path.join(ROOT, 'helper', f)).isFile());
-execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', zip, '-C', path.join(ROOT, 'helper')].concat(helperFiles));
-console.log('[OK] YoRHaHelper.zip: ' + helperFiles.join(', '));
+// One-download zips built with Windows' own tar, which writes .zip files:
+// YoRHaHelper.zip = the helper folder (the README and the wallpaper's SYSTEM > YORHA HELPER page link to it);
+// NvidiaOverlayFix.zip = nvidia-fix (stops the NVIDIA overlay treating web wallpapers as games; the README links it).
+function makeZip(name, dir) {
+  const zip = path.join(DEST, name);
+  if (fs.existsSync(zip)) fs.unlinkSync(zip);
+  const files = fs.readdirSync(path.join(ROOT, dir)).filter((f) => fs.statSync(path.join(ROOT, dir, f)).isFile());
+  execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', zip, '-C', path.join(ROOT, dir)].concat(files));
+  console.log('[OK] ' + name + ': ' + files.join(', '));
+}
+makeZip('YoRHaHelper.zip', 'helper');
+makeZip('NvidiaOverlayFix.zip', 'nvidia-fix');
