@@ -367,11 +367,11 @@ Liaison terminal établie. Il est tard, {u}.
 Liaison terminal établie. Bonjour, {u}.
 Liaison terminal établie. Bon après-midi, {u}.
 L'heure actuelle est hors de la plage d'activité recommandée. Du repos est conseillé.
-FICHE ALTERNATIVE
-FORME DE VIE MACHINE
-RÉSISTANCE
 YORHA
+RÉSISTANCE
+FORME DE VIE MACHINE
 ANDROÏDE
+FICHE ALTERNATIVE
 NON CLASSÉ
 Archive de personnages synchronisée. Trouvé : {records}.
 {n} fiche|{n} fiches
@@ -565,6 +565,7 @@ LECTURE DES CAPTEURS...
 {n} THREADS
 VRAM
 ACTIVITÉ DISQUE
+MODIFIER L'AFFILIATION
 ARCHIVES SEULEMENT
 DÉPLOYÉ // MAINTENU
 BUREAU // ROTATION
@@ -572,6 +573,9 @@ DANS LES ARCHIVES
 {name} ne peut pas tenir sur le bureau : il faut un PNG transparent d'au moins 600 px de haut.
 {name} déployé sur le bureau. Rotation suspendue.
 Rotation des personnages reprise.
+Enregistrée pour cette fiche. Un nom de fichier peut aussi la donner : 01 - 2B [Bunker].png
+Affiliation enregistrée : {name}, {group}.
+Affiliation réinitialisée : {name}. Le nom du fichier la détermine de nouveau.
 PETIT SOIN
 Restaure 25 % d'intégrité.
 Ravitaillement quotidien. Propositions bien-être.
@@ -932,6 +936,7 @@ MODIFIER L'ACTIVITÉ
 MODIFIER L'ORDRE
 MODIFIER LE RACCOURCI
 RETIRER DE LA LISTE
+AUTOMATIQUE
 aujourd'hui
 Calendrier : {title}, {when}.
 Planning : {title} à {when}.
@@ -960,6 +965,7 @@ MAJ
 ESPACE
 EFFACER
 TOUT EFFACER
+SAISISSEZ UNE AFFILIATION OU CHOISISSEZ-EN UNE
 MOIS
 RÉPÉTITION
 ALERTE
@@ -973,6 +979,7 @@ JOURS
 DÉBUT
 FIN
 Le clavier à l'écran est masqué. Activez-le dans SYSTÈME > RÉGLAGES RAPIDES, ou installez YoRHa Helper (SYSTÈME > YORHA HELPER).
+Saisissez une affiliation ou choisissez l'une des suggestions.
 Saisissez un titre ou choisissez l'une des suggestions.
 Choisissez au moins un jour.
 L'heure de fin doit différer de celle du début.
@@ -1279,6 +1286,10 @@ Analysis: {c}. Fiche issue d'un autre jeu de données. Cette unité la trouve fa
 ## pod.affiliation.UNCLASSIFIED
 Query: Qui est {c} ? L'archive n'a qu'un nom et pas grand-chose d'autre.
 Report: {c} sur le bureau. Fiche incomplète. Cette unité va observer.
+
+## pod.affiliation.OTHER
+Report: {c} sur le bureau. Affiliation enregistrée : {group}.
+Query: {group} ? Cette unité n'a aucune donnée sur cette organisation. Enregistrement.
 
 ## pod.events.greetFirst
 Report: Pod 042 en ligne. Affecté au soutien de l'unité {u}. Cette unité se réjouit de travailler avec vous.

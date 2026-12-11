@@ -367,11 +367,11 @@ Terminalverbindung hergestellt. Es ist spät, {u}.
 Terminalverbindung hergestellt. Guten Morgen, {u}.
 Terminalverbindung hergestellt. Guten Tag, {u}.
 Die aktuelle Uhrzeit liegt außerhalb des empfohlenen Betriebsfensters. Ruhe wird empfohlen.
-ALTERNATIVER EINTRAG
-MASCHINENLEBENSFORM
-WIDERSTAND
 YORHA
+WIDERSTAND
+MASCHINENLEBENSFORM
 ANDROIDE
+ALTERNATIVER EINTRAG
 NICHT KLASSIFIZIERT
 Charakterarchiv synchronisiert. Gefunden: {records}.
 {n} Eintrag|{n} Einträge
@@ -565,6 +565,7 @@ SENSOREN WERDEN GELESEN...
 {n} THREADS
 VRAM
 DATENTRÄGERAKTIVITÄT
+ZUGEHÖRIGKEIT BEARBEITEN
 NUR ARCHIV
 EINGESETZT // GEHALTEN
 DESKTOP // ROTIERT
@@ -572,6 +573,9 @@ IM ARCHIV
 {name} kann nicht auf dem Desktop stehen: nötig ist ein transparentes PNG mit mindestens 600 px Höhe.
 {name} auf den Desktop gesetzt. Rotation angehalten.
 Charakterrotation fortgesetzt.
+Gilt für diesen Eintrag. Auch ein Dateiname kann sie setzen: 01 - 2B [Bunker].png
+Zugehörigkeit gespeichert: {name}, {group}.
+Zugehörigkeit zurückgesetzt: {name}. Der Dateiname bestimmt sie wieder.
 KLEINE HEILUNG
 Stellt 25 % Integrität wieder her.
 Tägliche Lieferung. Wohlbefinden-Vorschläge.
@@ -932,6 +936,7 @@ AKTIVITÄT BEARBEITEN
 BEFEHL BEARBEITEN
 VERKNÜPFUNG BEARBEITEN
 AUS LISTE ENTFERNEN
+AUTOMATISCH
 heute
 Kalender: {title}, {when}.
 Wochenplan: {title} um {when}.
@@ -960,6 +965,7 @@ UMSCHALT
 LEER
 LÖSCHEN
 ALLES LEEREN
+ZUGEHÖRIGKEIT EINGEBEN ODER AUSWÄHLEN
 MONAT
 WIEDERHOLEN
 ALARM
@@ -973,6 +979,7 @@ TAGE
 BEGINN
 ENDE
 Die Bildschirmtastatur ist ausgeblendet. In SYSTEM > SCHNELLEINSTELLUNGEN einschalten oder YoRHa Helper einrichten (SYSTEM > YORHA HELPER).
+Zugehörigkeit eingeben oder einen der Vorschläge wählen.
 Titel eingeben oder einen der Vorschläge wählen.
 Mindestens einen Tag wählen.
 Das Ende muss sich vom Beginn unterscheiden.
@@ -1279,6 +1286,10 @@ Analysis: {c}. Eintrag aus einem alternativen Datensatz. Diese Einheit findet ih
 ## pod.affiliation.UNCLASSIFIED
 Query: Wer ist {c}? Das Archiv hat einen Namen und kaum mehr.
 Report: {c} auf dem Desktop. Eintrag unvollständig. Diese Einheit wird beobachten.
+
+## pod.affiliation.OTHER
+Report: {c} auf dem Desktop. Erfasste Zugehörigkeit: {group}.
+Query: {group}? Diese Einheit hat keine Daten zu dieser Organisation. Wird protokolliert.
 
 ## pod.events.greetFirst
 Report: Pod 042 online. Zur Unterstützung von Einheit {u} eingeteilt. Diese Einheit freut sich auf die Zusammenarbeit.

@@ -367,11 +367,11 @@ Enlace con la terminal establecido. Es tarde, {u}.
 Enlace con la terminal establecido. Buenos días, {u}.
 Enlace con la terminal establecido. Buenas tardes, {u}.
 La hora actual está fuera de la franja de operación recomendada. Se aconseja descansar.
-REGISTRO ALTERNATIVO
-FORMA DE VIDA MÁQUINA
-RESISTENCIA
 YORHA
+RESISTENCIA
+FORMA DE VIDA MÁQUINA
 ANDROIDE
+REGISTRO ALTERNATIVO
 SIN CLASIFICAR
 Archivo de personajes sincronizado. Encontrados: {records}.
 {n} registro|{n} registros
@@ -565,6 +565,7 @@ LEYENDO SENSORES...
 {n} HILOS
 VRAM
 ACTIVIDAD DE DISCO
+EDITAR AFILIACIÓN
 SOLO ARCHIVO
 DESPLEGADO // FIJO
 ESCRITORIO // ROTANDO
@@ -572,6 +573,9 @@ EN EL ARCHIVO
 {name} no puede estar en el escritorio: necesita un PNG transparente de al menos 600 px de alto.
 {name} desplegado en el escritorio. Rotación detenida.
 Rotación de personajes reanudada.
+Se guarda para este registro. El nombre del archivo también puede fijarla: 01 - 2B [Bunker].png
+Afiliación guardada: {name}, {group}.
+Afiliación restablecida: {name}. El nombre del archivo vuelve a decidirla.
 RECUPERACIÓN PEQUEÑA
 Restaura un 25 % de integridad.
 Suministro diario. Propuestas de bienestar.
@@ -932,6 +936,7 @@ EDITAR ACTIVIDAD
 EDITAR ORDEN
 EDITAR ACCESO
 QUITAR DE LA LISTA
+USAR AUTOMÁTICA
 hoy
 Calendario: {title}, {when}.
 Horario: {title} a las {when}.
@@ -960,6 +965,7 @@ MAYÚS
 ESPACIO
 BORRAR
 BORRAR TODO
+ESCRIBE UNA AFILIACIÓN O ELIGE UNA
 MES
 REPETIR
 ALERTA
@@ -973,6 +979,7 @@ DÍAS
 INICIO
 FIN
 El teclado en pantalla está oculto. Actívalo en SISTEMA > AJUSTES RÁPIDOS o instala YoRHa Helper (SISTEMA > YORHA HELPER).
+Escribe una afiliación o elige una de las sugerencias.
 Escribe un título o elige una de las sugerencias.
 Elige al menos un día.
 La hora de fin debe ser distinta de la de inicio.
@@ -1279,6 +1286,10 @@ Analysis: {c}. Registro de un conjunto de datos alternativo. A esta unidad le re
 ## pod.affiliation.UNCLASSIFIED
 Query: ¿Quién es {c}? El archivo tiene un nombre y poco más.
 Report: {c} en el escritorio. Registro incompleto. Esta unidad observará.
+
+## pod.affiliation.OTHER
+Report: {c} en el escritorio. Afiliación registrada: {group}.
+Query: ¿{group}? Esta unidad no tiene datos sobre esa organización. Registrándola.
 
 ## pod.events.greetFirst
 Report: Pod 042 en línea. Asignado al apoyo de la unidad {u}. Esta unidad espera con interés trabajar juntos.

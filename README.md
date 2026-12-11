@@ -17,7 +17,7 @@ The desktop is the hub. Hover a menu entry to preview it and click to go there. 
 | **MAP** | Drag the globe and click locations to survey them |
 | **QUESTS** | Time progress, your own daily orders checklist, a calendar with alerts, a weekly schedule, a focus timer, and optional wellness reminders |
 | **INTEL** | Now playing with music buttons, HARDWARE (live PC stats, needs [YoRHa Helper](#yorha-helper-optional)), an audio log and the Pod archive |
-| **ARCHIVE** | A character grid. Click a record to put it on the desktop, or set it as your unit |
+| **ARCHIVE** | A character grid. Click a record to put it on the desktop, set it as your unit, or give it your own affiliation (the pencil next to AFFILIATION) |
 | **UNIT** | Look after your character, Tamagotchi style. Bond unlocks accessories; outfits switch freely |
 | **HACKING** | BREACH, a 3D intrusion drill built on three.js. Also INTERCEPT, LOGIC LOCK and your records |
 | **GARDEN** | Plant Lunar Tears and stir the wind with the cursor |
@@ -122,7 +122,7 @@ node tools/install.mjs
 
 It reads `core.bnk` (in `data/data002.cpk` > `core/core.dat`) and `plffff.bnk` (in `data/data006.cpk` > `pl/plffff.dat`), finds the sound each menu and hacking event plays (event names from `NieRAutomata.exe`, Wwise FNV-1 hashes) and writes `NieRSounds/<sound>.ogg`; `install.mjs` then packs them into `nier-sounds.js`. `--all <folder>` also writes every named event, to audition alternatives.
 
-This repo does not include character images or the NieR sounds. The Workshop version includes a character set, and you can set **Character folder** to your own PNG renders. The file name becomes the on-screen name, so `01 - 2B - YoRHa No.2 Type B.png` shows 2B with that subtitle. Tall transparent PNGs (600 px or more) stand on the desktop. Other images appear only in ARCHIVE.
+This repo does not include character images or the NieR sounds. The Workshop version includes a character set, and you can set **Character folder** to your own PNG renders. The file name becomes the on-screen name, so `01 - 2B - YoRHa No.2 Type B.png` shows 2B with that subtitle. The affiliation comes from words in the name (YoRHa, Operator, Commander, Pod: YORHA; Resistance; Machine; Android; Reincarnation: ALTERNATE RECORD; anything else: UNCLASSIFIED). To choose your own, end the name with it in brackets (`01 - 2B - YoRHa No.2 Type B [Bunker].png`), or press the pencil next to AFFILIATION in ARCHIVE > CHARACTERS and type one (saved on this PC per file; AUTOMATIC goes back). A typed one wins over the brackets. Tall transparent PNGs (600 px or more) stand on the desktop. Other images appear only in ARCHIVE.
 
 ## Running it locally
 

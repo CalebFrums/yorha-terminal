@@ -1392,6 +1392,25 @@ body.no-log #place-hint { visibility: hidden; }
 .arc-right .dossier-sub { margin-bottom: 0.6rem; }
 .arc-right .kv .k { width: 7.5rem; }
 .arc-right .btn-row { margin-bottom: 0; flex-wrap: wrap; }
+/* ARCHIVE > CHARACTERS: the pencil (edit) beside AFFILIATION. Long affiliations (MASCHINENLEBENSFORM, one of the
+   user's own) shrink to fit (fitText), and only the longest take two lines. */
+.kv .v.two-line { white-space: normal; overflow-wrap: break-word; line-height: 1.15; max-height: 2.35em; }
+.kv .kv-edit {
+  flex: none;
+  align-self: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.kv .kv-edit svg { width: 1rem; height: 1rem; fill: currentColor; }
+.kv .kv-edit:hover { background: var(--ink); color: var(--hl-text); border-color: var(--ink); }
+.kv .kv-edit.off { visibility: hidden; }
 .arc-empty {
   position: absolute;
   inset: 0;

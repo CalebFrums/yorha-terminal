@@ -372,11 +372,11 @@ Terminal link established. It is late, {u}.
 Terminal link established. Good morning, {u}.
 Terminal link established. Good afternoon, {u}.
 Current hour is outside the recommended operating window. Rest is advised.
-ALTERNATE RECORD
-MACHINE LIFEFORM
-RESISTANCE
 YORHA
+RESISTANCE
+MACHINE LIFEFORM
 ANDROID
+ALTERNATE RECORD
 UNCLASSIFIED
 Character archive synchronized. {records} found.
 {n} record|{n} records
@@ -570,6 +570,7 @@ READING SENSORS...
 {n} THREADS
 VRAM
 DISK ACTIVITY
+EDIT AFFILIATION
 ARCHIVE ONLY
 DEPLOYED // HELD
 ON DESKTOP // ROTATING
@@ -577,6 +578,9 @@ IN ARCHIVE
 {name} cannot stand on the desktop: it needs a tall transparent PNG, 600 px high or more.
 {name} deployed to the desktop. Rotation held.
 Character rotation resumed.
+Saved for this record. A file name can set one too: 01 - 2B [Bunker].png
+Affiliation saved: {name}, {group}.
+Affiliation reset: {name}. The file name decides it again.
 SMALL RECOVERY
 Restores 25% integrity.
 Daily supply drop. Wellness proposals.
@@ -937,6 +941,7 @@ EDIT ACTIVITY
 EDIT ORDER
 EDIT SHORTCUT
 REMOVE FROM LIST
+USE AUTOMATIC
 today
 Calendar: {title}, {when}.
 Schedule: {title} at {when}.
@@ -965,6 +970,7 @@ SHIFT
 SPACE
 ERASE
 CLEAR ALL
+TYPE AN AFFILIATION OR PICK ONE
 MONTH
 REPEAT
 ALERT
@@ -978,6 +984,7 @@ DAYS
 START TIME
 END TIME
 The on-screen keyboard is hidden. Turn it on in SYSTEM > QUICK SETTINGS, or set up YoRHa Helper (SYSTEM > YORHA HELPER).
+Type an affiliation, or pick one of the suggestions.
 Type a title, or pick one of the suggestions.
 Choose at least one day.
 The end time must differ from the start.
@@ -1284,6 +1291,10 @@ Analysis: {c}. Record from an alternate data set. This unit finds it familiar an
 ## pod.affiliation.UNCLASSIFIED
 Query: Who is {c}? The archive has a name and little else.
 Report: {c} on the desktop. Record incomplete. This unit will observe.
+
+## pod.affiliation.OTHER
+Report: {c} on the desktop. Affiliation on record: {group}.
+Query: {group}? This unit has no data on that organization. Logging it.
 
 ## pod.events.greetFirst
 Report: Pod 042 online. Assigned to support unit {u}. This unit looks forward to working together.

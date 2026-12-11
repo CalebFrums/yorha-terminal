@@ -204,7 +204,9 @@
       'RESISTANCE': ['Report: {c}, resistance. Friendly. Supplies may be available.'],
       'ANDROID': ['Report: Android {c} on the desktop. Status: friendly, probably.'],
       'ALTERNATE RECORD': ['Analysis: {c}. Record from an alternate data set. This unit finds it familiar anyway.'],
-      'UNCLASSIFIED': ['Query: Who is {c}? The archive has a name and little else.', 'Report: {c} on the desktop. Record incomplete. This unit will observe.']
+      'UNCLASSIFIED': ['Query: Who is {c}? The archive has a name and little else.', 'Report: {c} on the desktop. Record incomplete. This unit will observe.'],
+      // An affiliation the user typed in ARCHIVE or put in the file name that names none of the above.
+      'OTHER': ['Report: {c} on the desktop. Affiliation on record: {group}.', 'Query: {group}? This unit has no data on that organization. Logging it.']
     },
 
     events: {

@@ -223,7 +223,7 @@
       if (el.scrollWidth <= w && el.scrollHeight <= lh * 2 + 2) return;
     }
   }
-  const fitNames = () => ['d-name', 'arc-name', 'loc-name'].forEach((id) => fitText($(id)));
+  const fitNames = () => ['d-name', 'arc-name', 'loc-name', 'd-aff', 'arc-aff'].forEach((id) => fitText($(id)));
 
   // maxW caps the backing store width (big full-screen canvases on 4K+ screens).
   function fitCanvas(c, maxW) {
@@ -445,7 +445,7 @@
   // already played one (sfx.auto stands back then). data-sfx on an element names its sound, or 'none'.
   document.addEventListener('click', (e) => {
     if (!sfx || !e.target || !e.target.closest) return;
-    const t = e.target.closest('[data-sfx], #kb, .cal-cell, .stp-b, .btn, .set-row, .arc-card, .chip, .ord-edit, .cu-row, .ce-row, .sch-blk');
+    const t = e.target.closest('[data-sfx], #kb, .cal-cell, .stp-b, .btn, .set-row, .arc-card, .chip, .ord-edit, .kv-edit, .cu-row, .ce-row, .sch-blk');
     if (!t || t.id === 'kb') return; // on-screen keys sound on press (planner.js)
     const want = t.dataset.sfx || (t.classList.contains('off') ? 'error'
       : t.classList.contains('cal-cell') || t.classList.contains('stp-b') ? 'cursor' : 'select');
@@ -1090,7 +1090,7 @@
 
   // Asks the helper for its text box: resolves to { text } when typed, { cancel: true } when closed,
   // { offline: true } when the helper is not running and { unpaired: true } when it is not paired (or too old).
-  // kind (cal, sched, order, app) and the language pick the box's heading and buttons from the helper's own
+  // kind (cal, sched, order, app, aff) and the language pick the box's heading and buttons from the helper's own
   // words: any page that obtains the key (other wallpapers can read this one's storage) cannot put its own
   // text into a window that looks like the helper's.
   function linkAsk(kind, text, max) {
@@ -1100,7 +1100,7 @@
       if (!linkReady()) return { unpaired: true };
       link.asking = true;
       // p, ok and cancel are for YoRHa Helper 3, which shows the page's words; version 4 ignores them.
-      const ek = { cal: K('CALENDAR'), sched: K('WEEKLY SCHEDULE'), order: K('DAILY ORDERS'), app: K('APPS') }[kind] || K('TITLE');
+      const ek = { cal: K('CALENDAR'), sched: K('WEEKLY SCHEDULE'), order: K('DAILY ORDERS'), app: K('APPS'), aff: K('ARCHIVE') }[kind] || K('TITLE');
       const q = '?' + keyQ() + '&kind=' + encodeURIComponent(kind) + '&lang=' + encodeURIComponent(I18N.code) +
         '&p=' + encodeURIComponent(T(ek) + ' // ' + T('TITLE')) + '&t=' + encodeURIComponent(text || '') + '&n=' + max +
         '&ok=' + encodeURIComponent(T('DONE')) + '&cancel=' + encodeURIComponent(T('CANCEL'));
@@ -2218,7 +2218,10 @@
     if (!gallery.current || !actorVisible()) return false;
     const info = parseCharName(gallery.current);
     const known = (P.chars || []).find((c) => new RegExp(c.match, 'i').test(info.name));
-    return podSay(known ? known.lines : (P.affiliation || {})[affiliation(info)]);
+    if (known) return podSay(known.lines);
+    // An affiliation of the user's own that names no built-in one gets the OTHER lines, with its name as {group}.
+    const aff = affiliation(gallery.current, info), bank = P.affiliation || {};
+    return aff.cat ? podSay(bank[aff.cat]) : podSay(bank.OTHER, { group: aff.text });
   }
 
   function timeBand(h) {
@@ -2510,24 +2513,72 @@
   const normPath = (p) => plainPath(p).replace(/\\/g, '/').toLowerCase();
   const pad3 = (n) => String(n).padStart(3, '0');
 
-  // "01 - 2B - YoRHa No.2 Type B.png" -> { name: "2B", sub: "YoRHa No.2 Type B" }
+  // "01 - 2B - YoRHa No.2 Type B.png" -> { name: "2B", sub: "YoRHa No.2 Type B", tag: "" }
+  // A name may end with an affiliation in brackets: "01 - 2B - YoRHa No.2 Type B [Bunker].png" -> tag "Bunker".
+  const AFF_LEN = 24;
   function parseCharName(path) {
     let base = baseName(path).replace(/\.[a-z0-9]+$/i, '');
     base = base.replace(/^\d+\s*[-_.)\s]\s*/, '');
-    const parts = base.split(/\s+-\s+|\s*\|\s*/);
     const clean = (s) => s.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-    return { name: clean(parts[0]) || 'UNKNOWN', sub: clean(parts.slice(1).join(' - ')) };
+    // Only after a name ("[Bunker].png" stays a name), and a separator left before it goes too ("2B - [Bunker]").
+    let tag = '';
+    const tm = /^(.*?\S)\s*\[([^\[\]]*)\]\s*$/.exec(base);
+    if (tm && /[^\s|-]/.test(tm[1])) {
+      base = tm[1].replace(/(\s+-|\s*\|)+$/, '');
+      tag = clean(tm[2]).slice(0, AFF_LEN);
+    }
+    const parts = base.split(/\s+-\s+|\s*\|\s*/);
+    return { name: clean(parts[0]) || 'UNKNOWN', sub: clean(parts.slice(1).join(' - ')), tag: tag };
   }
 
-  // Returns an English key (the Pod's dialogue is keyed on it); translate it for display.
-  function affiliation(info) {
-    const s = (info.name + ' ' + info.sub).toLowerCase();
+  // The built-in affiliations: English keys (the Pod's dialogue is keyed on them); translate them for display.
+  const AFF_CATS = [K('YORHA'), K('RESISTANCE'), K('MACHINE LIFEFORM'), K('ANDROID'), K('ALTERNATE RECORD'), K('UNCLASSIFIED')];
+  function affWords(text) {
+    const s = text.toLowerCase();
     if (/reincarnation/.test(s)) return K('ALTERNATE RECORD');
     if (/machine/.test(s)) return K('MACHINE LIFEFORM');
     if (/resistance/.test(s)) return K('RESISTANCE');
     if (/yorha|operator|pod|commander/.test(s)) return K('YORHA');
     if (/android/.test(s)) return K('ANDROID');
-    return K('UNCLASSIFIED');
+    return '';
+  }
+  // Text that names a built-in affiliation (in English or the current language) -> its key, else ''.
+  const affCat = (text) => {
+    const s = String(text || '').trim().toLowerCase();
+    return AFF_CATS.find((c) => c.toLowerCase() === s || T(c).toLowerCase() === s) || '';
+  };
+
+  // Affiliations typed in ARCHIVE, by record (file name): text, or a built-in key. They win over the file name.
+  const AFF_MAX = 300;
+  const customAffs = store.get('affs', {});
+  const affId = (file) => baseName(file).toLowerCase();
+  const customAff = (file) => {
+    const v = customAffs[affId(file)];
+    return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, AFF_LEN) : '';
+  };
+  function setCustomAff(file, text) {
+    const id = affId(file);
+    delete customAffs[id];
+    if (text) {
+      customAffs[id] = text;
+      const ids = Object.keys(customAffs);
+      for (let i = 0; i < ids.length - AFF_MAX; i++) delete customAffs[ids[i]];
+    }
+    store.set('affs', customAffs);
+  }
+
+  // A record's affiliation: { text: shown in the dossier, cat: the built-in key the Pod's lines use ('' for an
+  // affiliation of the user's own that names none), own: typed in ARCHIVE or set in the file name }.
+  // Typed in ARCHIVE > [tag] in the file name > words in the name and subtitle.
+  function affiliation(file, info) {
+    info = info || parseCharName(file);
+    const own = customAff(file) || info.tag;
+    if (own) {
+      const cat = affCat(own);
+      return { text: cat ? T(cat) : own.toUpperCase(), cat: cat || affWords(own), own: true };
+    }
+    const cat = affWords(info.name + ' ' + info.sub) || K('UNCLASSIFIED');
+    return { text: T(cat), cat: cat, own: false };
   }
 
   function rebuildOrder() {
@@ -2716,7 +2767,8 @@
     fitText($('d-name'));
     setText($('d-sub'), info.sub);
     setText($('d-record'), pad3(idx + 1) + ' / ' + pad3(gallery.files.length));
-    setText($('d-aff'), T(affiliation(info)));
+    setText($('d-aff'), affiliation(gallery.current, info).text);
+    fitText($('d-aff'));
     setText($('show-name'), info.name.toUpperCase());
     setText($('show-sub'), info.sub);
     fitShowLabel();
@@ -4963,6 +5015,8 @@
     $('arc-deploy').classList.toggle('off', !file || file === gallery.pinned);
     $('arc-resume').classList.toggle('off', !gallery.pinned);
     $('arc-assign').classList.toggle('off', !file || sameName(file, unitName()));
+    $('arc-aff-edit').classList.toggle('off', !file);
+    $('arc-aff-edit').title = T('EDIT AFFILIATION');
     if (!file) return;
     const info = parseCharName(file);
     const img = $('arc-img');
@@ -4976,7 +5030,8 @@
     fitText($('arc-name'));
     setText($('arc-sub'), info.sub);
     setText($('arc-rec'), pad3(idx + 1) + ' / ' + pad3(gallery.files.length));
-    setText($('arc-aff'), T(affiliation(info)));
+    setText($('arc-aff'), affiliation(file, info).text);
+    fitText($('arc-aff'));
     setText($('arc-desk'), fitCache[file] === false ? T('ARCHIVE ONLY')
       : T(file === gallery.pinned ? K('DEPLOYED // HELD') : file === gallery.current ? K('ON DESKTOP // ROTATING') : K('IN ARCHIVE')));
   }
@@ -5021,6 +5076,43 @@
     const idx = arcIndex();
     if (idx >= 0) assignUnit(gallery.files[idx]);
   });
+  $('arc-aff-edit').addEventListener('click', () => {
+    const file = gallery.files[arcIndex()];
+    if (file) editAffiliation(file);
+  });
+
+  // EDIT next to AFFILIATION: the planner's editor (on-screen keyboard, YoRHa Helper) for this record's own
+  // affiliation. USE AUTOMATIC drops it, and the file name decides again.
+  function editAffiliation(file) {
+    const info = parseCharName(file);
+    const own = customAff(file);
+    const shown = () => {
+      if (gallery.current === file) updateDossier();
+      if (nav.place === 'archive') showArcDossier(arcv.view);
+    };
+    planner.editAff({
+      title: own ? (affCat(own) ? T(affCat(own)) : own) : '',
+      pos: 0,
+      count: 1,
+      max: AFF_LEN,
+      own: !!own,
+      label: info.name.toUpperCase(),
+      presets: AFF_CATS,
+      tip: T('Saved for this record. A file name can set one too: 01 - 2B [Bunker].png'),
+      save(title) {
+        title = title.replace(/\s+/g, ' ').trim().slice(0, AFF_LEN);
+        setCustomAff(file, affCat(title) || title);
+        shown();
+        say('Confirmation', T('Affiliation saved: {name}, {group}.', { name: info.name, group: affiliation(file, info).text }));
+        return '';
+      },
+      remove() {
+        setCustomAff(file, '');
+        shown();
+        say('Report', T('Affiliation reset: {name}. The file name decides it again.', { name: info.name }));
+      }
+    });
+  }
   // The dossier image tells whether a record can stand on the desktop.
   $('arc-img').addEventListener('load', () => {
     const img = $('arc-img'), f = img.dataset.file;
@@ -5036,7 +5128,11 @@
       if (cur >= 0) arcv.page = Math.floor(cur / arcv.per);
     },
     sub(id) {
+      planner.leave(); // an open editor (EDIT AFFILIATION) belongs to the view it was opened from
       if (id === 'chars') renderArchive();
+    },
+    leave() {
+      planner.leave(); // else it stays open over the next place, or unseen on the hub catching the keys
     }
   };
 

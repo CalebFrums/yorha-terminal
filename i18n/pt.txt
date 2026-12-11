@@ -367,11 +367,11 @@ Link com o terminal estabelecido. Já é tarde, {u}.
 Link com o terminal estabelecido. Bom dia, {u}.
 Link com o terminal estabelecido. Boa tarde, {u}.
 O horário atual está fora da janela de operação recomendada. Recomenda-se descansar.
-REGISTRO ALTERNATIVO
-FORMA DE VIDA MÁQUINA
-RESISTÊNCIA
 YORHA
+RESISTÊNCIA
+FORMA DE VIDA MÁQUINA
 ANDROIDE
+REGISTRO ALTERNATIVO
 NÃO CLASSIFICADO
 Arquivo de personagens sincronizado. Encontrados: {records}.
 {n} registro|{n} registros
@@ -565,6 +565,7 @@ LENDO SENSORES...
 {n} THREADS
 VRAM
 ATIVIDADE DO DISCO
+EDITAR AFILIAÇÃO
 SÓ NO ARQUIVO
 EM CAMPO // FIXO
 NA TELA // EM ROTAÇÃO
@@ -572,6 +573,9 @@ NO ARQUIVO
 {name} não pode ficar na área de trabalho: é preciso um PNG transparente com pelo menos 600 px de altura.
 {name} colocado na área de trabalho. Rotação pausada.
 Rotação de personagens retomada.
+Salva para este registro. O nome do arquivo também pode defini-la: 01 - 2B [Bunker].png
+Afiliação salva: {name}, {group}.
+Afiliação redefinida: {name}. O nome do arquivo volta a decidi-la.
 RECUPERAÇÃO PEQUENA
 Restaura 25% de integridade.
 Suprimento diário. Propostas de bem-estar.
@@ -932,6 +936,7 @@ EDITAR ATIVIDADE
 EDITAR ORDEM
 EDITAR ATALHO
 REMOVER DA LISTA
+USAR AUTOMÁTICA
 hoje
 Calendário: {title}, {when}.
 Agenda: {title} às {when}.
@@ -960,6 +965,7 @@ SHIFT
 ESPAÇO
 APAGAR
 LIMPAR TUDO
+DIGITE UMA AFILIAÇÃO OU ESCOLHA UMA
 MÊS
 REPETIR
 ALERTA
@@ -973,6 +979,7 @@ DIAS
 INÍCIO
 FIM
 O teclado na tela está oculto. Ative-o em SISTEMA > AJUSTES RÁPIDOS ou instale o YoRHa Helper (SISTEMA > YORHA HELPER).
+Digite uma afiliação ou escolha uma das sugestões.
 Digite um título ou escolha uma das sugestões.
 Escolha pelo menos um dia.
 O horário de fim deve ser diferente do início.
@@ -1279,6 +1286,10 @@ Analysis: {c}. Registro de um conjunto de dados alternativo. Esta unidade o acha
 ## pod.affiliation.UNCLASSIFIED
 Query: Quem é {c}? O arquivo tem um nome e pouco mais.
 Report: {c} na área de trabalho. Registro incompleto. Esta unidade vai observar.
+
+## pod.affiliation.OTHER
+Report: {c} na área de trabalho. Afiliação registrada: {group}.
+Query: {group}? Esta unidade não tem dados sobre essa organização. Registrando.
 
 ## pod.events.greetFirst
 Report: Pod 042 online. Designado para o suporte da unidade {u}. Esta unidade espera trabalhar bem com você.

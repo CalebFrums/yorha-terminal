@@ -95,10 +95,12 @@
       sched: { add: K('NEW ACTIVITY'), edit: K('EDIT ACTIVITY'), name: K('WEEKLY SCHEDULE'), presets: SCH_PRESETS },
       order: { add: K('NEW ORDER'), edit: K('EDIT ORDER'), name: K('DAILY ORDERS'), presets: ORDER_PRESETS },
       // An APPS shortcut (main.js asks YoRHa Helper to rename, move or remove it). Removing never touches the file.
-      app: { add: K('EDIT SHORTCUT'), edit: K('EDIT SHORTCUT'), name: K('APPS'), presets: [], del: K('REMOVE FROM LIST') }
+      app: { add: K('EDIT SHORTCUT'), edit: K('EDIT SHORTCUT'), name: K('APPS'), presets: [], del: K('REMOVE FROM LIST') },
+      // An ARCHIVE record's affiliation (main.js keeps them; its suggestions are the built-in affiliations).
+      aff: { add: K('EDIT AFFILIATION'), edit: K('EDIT AFFILIATION'), name: K('ARCHIVE'), presets: [], del: K('USE AUTOMATIC') }
     };
-    // Lists kept by main.js (daily orders, APPS shortcuts): a title and a position, saved through callbacks.
-    const listKind = (k) => k === 'order' || k === 'app';
+    // Kept by main.js (daily orders, APPS shortcuts, affiliations): a title and a position, saved through callbacks.
+    const listKind = (k) => k === 'order' || k === 'app' || k === 'aff';
     const delLabel = () => T((ED_KINDS[ed.kind] && ED_KINDS[ed.kind].del) || K('DELETE'));
 
     const newId = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -1360,7 +1362,7 @@
       ed.kata = false;
       ed.tip = '';
       ed.layout = KB_DEFAULT[lang] || 'abc';
-      ed.max = kind === 'order' ? ORDER_LEN : kind === 'app' ? 40 : MAX_TITLE;
+      ed.max = kind === 'order' ? ORDER_LEN : kind === 'app' ? 40 : kind === 'aff' ? ed.ord.max : MAX_TITLE;
       endCompose();
       if (kind === 'cal') {
         const d = day || midnight(Date.now());
@@ -1373,7 +1375,11 @@
       ed.title = ed.v.title;
       const ek = ED_KINDS[kind];
       setText($('ed-head'), T(rec ? ek.edit : ek.add));
-      setText($('ed-kind'), T(ek.name));
+      // main.js may name what is edited (the character) and open with a tip.
+      const own = listKind(kind) ? ed.ord : {};
+      setText($('ed-kind'), own.label || T(ek.name));
+      ed.tip = own.tip || '';
+      setText($('ed-input').querySelector('.ed-ph'), kind === 'aff' ? T('TYPE AN AFFILIATION OR PICK ONE') : T('TYPE A TITLE OR PICK ONE'));
       $('ed-del').style.display = rec ? '' : 'none';
       setText($('ed-del'), delLabel());
       syncKb();
@@ -1381,7 +1387,7 @@
 
       const pre = $('ed-presets');
       pre.textContent = '';
-      for (const p of ek.presets) {
+      for (const p of own.presets || ek.presets) {
         const c = el('span', 'chip', T(p));
         c.addEventListener('click', () => {
           ed.title = T(p);
@@ -1509,7 +1515,7 @@
       const v = ed.v;
       v.title = cleanTitle(ed.title, ed.max);
       if (!v.title) {
-        ed.tip = T('Type a title, or pick one of the suggestions.');
+        ed.tip = ed.kind === 'aff' ? T('Type an affiliation, or pick one of the suggestions.') : T('Type a title, or pick one of the suggestions.');
         renderTitle();
         return;
       }
@@ -1711,6 +1717,12 @@
       editApp: (o) => {
         ed.ord = o;
         openEditor('app', o);
+      },
+      // An ARCHIVE record's affiliation: o = { title, pos: 0, count: 1, max, own (one is saved: USE AUTOMATIC shows),
+      // label, presets (English keys), tip, save(title) -> '' or a reason, remove() }.
+      editAff: (o) => {
+        ed.ord = o;
+        openEditor('aff', o.own ? o : null);
       },
       leave: closeEditor,
       helperChanged: () => { if (ed.open) syncKb(); },
